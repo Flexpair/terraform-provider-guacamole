@@ -46,6 +46,9 @@ rather than duplicating them elsewhere.
 - **Re-apply vendored patches after any Dependabot vendor bump:** run
   `./scripts/restore-vendored-guacamole-patches.sh` (fixes `ioutil`→`io`, `LastActive int`→`int64`,
   `xterm-25color`→`xterm-256color`).
+- **Serve through `NewGRPCProviderServer` (`guacamole/grpc_provider.go`):** it wraps the SDK gRPC
+  server and nulls the SDK-implicit `id` in `GenerateResourceConfig` output (SDK v2.41.1 emits it
+  and `ValidateResourceTypeConfig` rejects it). Resources that declare `id` keep SDK behavior.
 - **Remotes:** `origin` is the Flexpair fork (the one to push to); `upstream` is the archived
   original. Do not push to `upstream`.
 - **Stacks coupling:** a Guacamole resource in the `early-orbit` component must carry
