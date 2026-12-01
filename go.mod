@@ -1,6 +1,6 @@
 module github.com/Flexpair/terraform-provider-guacamole
 
-go 1.25.8
+go 1.27.4
 
 require (
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.40.1
