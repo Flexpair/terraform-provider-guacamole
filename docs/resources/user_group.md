@@ -46,7 +46,10 @@ resource "guacamole_user_group" "group" {
 > **Behavior change:** `group_membership` now identifies parent groups this group belongs to,
 > rather than child groups that belong to this group. Update existing configurations that list
 > child groups; otherwise, the listed groups will become parents and inherited permissions will
-> flow in the opposite direction.
+> flow in the opposite direction. Child memberships created by earlier provider versions are not
+> removed automatically. Audit affected groups in Guacamole and remove unintended relationships
+> explicitly, because changing the Terraform configuration alone does not revoke privileges
+> inherited through them.
 
 ### Attributes
 
