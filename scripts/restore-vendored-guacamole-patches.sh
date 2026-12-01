@@ -16,6 +16,7 @@ if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
   printf '\n' >> "$env_file"
 fi
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
+perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
 
 gofmt -w "$client_file" "$users_file" "$connections_file"
 
@@ -26,5 +27,6 @@ grep -q 'LastActive int64' "$users_file"
 grep -q '"xterm-256color"' "$connections_file"
 ! grep -q '"xterm-25color"' "$connections_file"
 grep -qF 'rm "_$i"' "$mkall_file"
+grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
 ! grep -Eq '^GUACAMOLE_PASSWORD=.+' "$env_file"
