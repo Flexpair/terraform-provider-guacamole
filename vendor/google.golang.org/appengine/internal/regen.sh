@@ -27,7 +27,7 @@ cd $base
 # Run protoc once per package.
 for dir in $(find $PKG/internal -name '*.proto' | xargs dirname | sort | uniq); do
 	echo 1>&2 "* $dir"
-	protoc --go_out=. $dir/*.proto
+	protoc --go_out=. "$dir"/*.proto
 done
 
 for f in $(find $PKG/internal -name '*.pb.go'); do
