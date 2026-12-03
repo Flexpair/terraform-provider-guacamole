@@ -258,7 +258,7 @@ func TestResourceMembershipUpdatesSendDeltas(t *testing.T) {
 			name:     "user group membership",
 			resource: guacamoleUserGroup(),
 			id:       "test-group",
-			wantPath: "/api/session/data/test/userGroups/test-group/memberUserGroups",
+			wantPath: "/api/session/data/test/userGroups/test-group/userGroups",
 			update:   resourceUserGroupUpdate,
 		},
 	}
@@ -277,6 +277,75 @@ func TestResourceMembershipUpdatesSendDeltas(t *testing.T) {
 				t.Fatalf("membership patch = %#v, want %#v", items, want)
 			}
 		})
+	}
+}
+
+func TestResourceUserGroupCreateSetsParentMembership(t *testing.T) {
+	const membershipPath = "/api/session/data/test/userGroups/test-group/userGroups"
+
+	var membershipPatches []string
+	var patchItems []types.GuacPermissionItem
+	var serverErr error
+	parents := []string{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPost && r.URL.Path == "/api/tokens":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"authToken":"fixture","dataSource":"test"}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/api/session/data/test/userGroups":
+			_ = json.NewEncoder(w).Encode(types.GuacUserGroup{Identifier: "test-group"})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/session/data/test/userGroups":
+			_ = json.NewEncoder(w).Encode(map[string]types.GuacUserGroup{"parent": {Identifier: "parent"}})
+		case r.Method == http.MethodPatch && r.URL.Path == membershipPath:
+			membershipPatches = append(membershipPatches, r.URL.Path)
+			if err := json.NewDecoder(r.Body).Decode(&patchItems); err != nil {
+				serverErr = err
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			for _, item := range patchItems {
+				if item.Op == "add" {
+					parents = append(parents, item.Value)
+				}
+			}
+			w.WriteHeader(http.StatusNoContent)
+		case r.Method == http.MethodGet && r.URL.Path == membershipPath:
+			_ = json.NewEncoder(w).Encode(parents)
+		case r.Method == http.MethodGet && r.URL.Path == "/api/session/data/test/userGroups/test-group":
+			_ = json.NewEncoder(w).Encode(types.GuacUserGroup{Identifier: "test-group"})
+		case r.Method == http.MethodGet && r.URL.Path == "/api/session/data/test/userGroups/test-group/permissions":
+			_ = json.NewEncoder(w).Encode(types.GuacPermissionData{})
+		default:
+			serverErr = fmt.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	lazyClient := newPermissionTestLazyClient(t, server.URL)
+	data := schema.TestResourceDataRaw(t, guacamoleUserGroup().Schema, map[string]interface{}{
+		"identifier":       "test-group",
+		"group_membership": []interface{}{"parent"},
+	})
+
+	if diags := resourceUserGroupCreate(context.Background(), data, lazyClient); diags.HasError() {
+		t.Fatalf("resourceUserGroupCreate() returned diagnostics: %#v", diags)
+	}
+	if serverErr != nil {
+		t.Fatal(serverErr)
+	}
+	if !reflect.DeepEqual(membershipPatches, []string{membershipPath}) {
+		t.Fatalf("membership patches = %#v, want one patch to %q", membershipPatches, membershipPath)
+	}
+	wantItems := []types.GuacPermissionItem{{Op: "add", Path: "/", Value: "parent"}}
+	if !reflect.DeepEqual(patchItems, wantItems) {
+		t.Fatalf("membership patch = %#v, want %#v", patchItems, wantItems)
+	}
+	if got := data.Id(); got != "test-group" {
+		t.Fatalf("resource ID = %q, want %q", got, "test-group")
+	}
+	if got := stringSetValues(data.Get("group_membership")); !reflect.DeepEqual(got, []string{"parent"}) {
+		t.Fatalf("group_membership state = %#v, want %#v", got, []string{"parent"})
 	}
 }
 
@@ -359,7 +428,7 @@ func newPermissionTestServer(t *testing.T, patchHandler func(*http.Request)) *ht
 			_ = json.NewEncoder(w).Encode(map[string]types.GuacUserGroup{"parent": {Identifier: "parent"}})
 		case "/api/session/data/test/userGroups/test-group":
 			_ = json.NewEncoder(w).Encode(types.GuacUserGroup{Identifier: "test-group"})
-		case "/api/session/data/test/userGroups/test-group/memberUserGroups":
+		case "/api/session/data/test/userGroups/test-group/userGroups":
 			_ = json.NewEncoder(w).Encode([]string{})
 		case "/api/session/data/test/userGroups/test-group/permissions":
 			_ = json.NewEncoder(w).Encode(types.GuacPermissionData{})
