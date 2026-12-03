@@ -6,6 +6,8 @@ users_file="vendor/github.com/techBeck03/guacamole-api-client/types/users.go"
 connections_file="vendor/github.com/techBeck03/guacamole-api-client/types/connections.go"
 mkerrors_file="vendor/golang.org/x/sys/unix/mkerrors.sh"
 env_file="vendor/github.com/techBeck03/guacamole-api-client/.env_example"
+mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
+regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
@@ -16,6 +18,8 @@ sed -i 's/^GUACAMOLE_PASSWORD=.*/GUACAMOLE_PASSWORD=/' "$env_file"
 if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
   printf '\n' >> "$env_file"
 fi
+perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
+perl -pi -e 's/^(\s*)protoc --go_out=\. \$dir\/\*\.proto$/${1}protoc --go_out=. "\$dir"\/*.proto/' "$regen_file"
 
 gofmt -w "$client_file" "$users_file" "$connections_file"
 
@@ -26,5 +30,7 @@ grep -q 'LastActive int64' "$users_file"
 grep -q '"xterm-256color"' "$connections_file"
 ! grep -q '"xterm-25color"' "$connections_file"
 grep -qF '{%s, "%s" },\n' "$mkerrors_file"
+grep -qF 'rm "_$i"' "$mkall_file"
+grep -qF 'protoc --go_out=. "$dir"/*.proto' "$regen_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
 ! grep -Eq '^GUACAMOLE_PASSWORD=.+' "$env_file"
