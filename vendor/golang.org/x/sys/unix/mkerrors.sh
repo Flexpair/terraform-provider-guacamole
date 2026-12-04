@@ -735,7 +735,7 @@ struct tuple signals[] = {
 "
 	for i in $signals
 	do
-		echo -E '	{'$i', "'$i'" },'
+		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
 
 	# Use -E because on some systems bash builtin interprets \n itself.
