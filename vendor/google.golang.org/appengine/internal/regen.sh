@@ -18,7 +18,7 @@ for tool in go protoc protoc-gen-go; do
 done
 
 echo -n 1>&2 "finding package dir... "
-pkgdir=$(go list -f '{{.Dir}}' $PKG)
+pkgdir="$(go list -f '{{.Dir}}' "$PKG")"
 echo 1>&2 $pkgdir
 base=$(echo $pkgdir | sed "s,/$PKG\$,,")
 echo 1>&2 "base: $base"
@@ -27,7 +27,7 @@ cd $base
 # Run protoc once per package.
 for dir in $(find $PKG/internal -name '*.proto' | xargs dirname | sort | uniq); do
 	echo 1>&2 "* $dir"
-	protoc --go_out=. $dir/*.proto
+	protoc --go_out=. "$dir"/*.proto
 done
 
 for f in $(find $PKG/internal -name '*.pb.go'); do

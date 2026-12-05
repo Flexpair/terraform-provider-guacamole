@@ -735,7 +735,7 @@ struct tuple signals[] = {
 "
 	for i in $signals
 	do
-		echo -E '	{'$i', "'$i'" },'
+		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
 
 	# Use -E because on some systems bash builtin interprets \n itself.
@@ -804,4 +804,8 @@ main(void)
 '
 ) >_errors.c
 
-$CC $ccflags -o _errors _errors.c && $GORUN ./_errors && rm -f _errors.c _errors _const.go _error.grep _signal.grep _error.out
+# Split CC and GORUN (empty for native builds) into argument arrays without
+# glob expansion, and pass the compiler flags as the original "$@" list.
+read -r -a cc_cmd <<<"$CC"
+read -r -a gorun_cmd <<<"$GORUN"
+"${cc_cmd[@]}" "$@" -o _errors _errors.c && "${gorun_cmd[@]}" ./_errors && rm -f _errors.c _errors _const.go _error.grep _signal.grep _error.out
