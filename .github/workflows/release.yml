@@ -16,6 +16,7 @@ on:
       - "v*"
 jobs:
   goreleaser:
+    name: Release with GoReleaser
     runs-on: ubuntu-latest
     permissions:
       contents: write
