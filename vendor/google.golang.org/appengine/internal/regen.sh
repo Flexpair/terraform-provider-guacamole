@@ -25,7 +25,7 @@ echo 1>&2 "base: $base"
 cd $base
 
 # Run protoc once per package.
-for dir in $(find $PKG/internal -name '*.proto' | xargs dirname | sort | uniq); do
+find "$PKG/internal" -name '*.proto' -exec dirname {} \; | sort -u | while IFS= read -r dir; do
 	echo 1>&2 "* $dir"
 	protoc --go_out=. "$dir"/*.proto
 done
