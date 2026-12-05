@@ -723,7 +723,9 @@ struct tuple {
 
 struct tuple errors[] = {
 "
-	for i in $errors
+	# Split the error names on newlines only, without glob expansion.
+	IFS=$'\n' read -r -d '' -a error_names <<<"$errors"
+	for i in "${error_names[@]}"
 	do
 		echo -E '	{'$i', "'$i'" },'
 	done

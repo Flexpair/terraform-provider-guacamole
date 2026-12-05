@@ -45,13 +45,16 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	}
 }
 
-// TestVendoredUnixMkerrorsPatch guards the quoted $i expansion in the signal
-// table loop of the vendored golang.org/x/sys/unix mkerrors.sh (see
+// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the error and
+// signal table loops of the vendored golang.org/x/sys/unix mkerrors.sh (see
 // scripts/restore-vendored-guacamole-patches.sh). It fails when a
-// `go mod vendor` refresh silently drops it.
+// `go mod vendor` refresh silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	mkerrorsSrc := readVendorFile(t, "../vendor/golang.org/x/sys/unix/mkerrors.sh")
 
+	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`) || !strings.Contains(mkerrorsSrc, `for i in "${error_names[@]}"`) || strings.Contains(mkerrorsSrc, "for i in $errors\n") {
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	}
 	if !strings.Contains(mkerrorsSrc, `printf '\t{%s, "%s" },\n' "$i" "$i"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n\tdo\n\t\techo") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
