@@ -43,7 +43,8 @@ grep -q 'LastActive int64' "$users_file"
 grep -q '"xterm-256color"' "$connections_file"
 ! grep -q '"xterm-25color"' "$connections_file"
 grep -qF '{%s, "%s" },\n' "$mkerrors_file"
-grep -qF 'echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file"
+grep -B1 -F 'echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
+  grep -E '^[[:blank:]]*read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -B1 '^func _Provider_DeleteState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -qF 'rm "_$i"' "$mkall_file"
