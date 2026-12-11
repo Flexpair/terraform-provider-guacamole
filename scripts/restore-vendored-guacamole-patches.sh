@@ -19,6 +19,7 @@ perl -pi -e 's/^(\s*)for i in \$errors$/${1}# Split the error names on newlines 
 perl -pi -e 's/^(\s*)\$cmd docker build --tag generate:\$GOOS \$GOOS$/$1\${cmd:+"\$cmd"} docker build --tag "generate:\$GOOS" "\$GOOS"/' "$mkall_file"
 perl -pi -e 's/^(\s*)\$cmd docker run --rm --interactive --tty --volume \$\(cd -- "\$\(dirname -- "\$0"\)\/\.\." && pwd\):\/build generate:\$GOOS$/$1\${cmd:+"\$cmd"} docker run --rm --interactive --tty --volume "\$(cd -- "\$(dirname -- "\$0")\/.." && pwd):\/build" "generate:\$GOOS"/' "$mkall_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_DeleteState_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
+perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_CallFunction_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 sed -i 's/^GUACAMOLE_PASSWORD=.*/GUACAMOLE_PASSWORD=/' "$env_file"
 if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
   printf '\n' >> "$env_file"
@@ -51,6 +52,7 @@ grep -qF 'for i in "${error_names[@]}"' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
 grep -B1 '^func _Provider_DeleteState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -B1 '^func _Provider_CallFunction_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
