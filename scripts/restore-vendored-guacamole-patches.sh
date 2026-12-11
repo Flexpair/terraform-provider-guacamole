@@ -9,6 +9,7 @@ env_file="vendor/github.com/techBeck03/guacamole-api-client/.env_example"
 tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/internal/tfplugin6/tfplugin6_grpc.pb.go"
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
+desc_init_file="vendor/google.golang.org/protobuf/internal/filedesc/desc_init.go"
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
@@ -36,6 +37,11 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
+# google.golang.org/protobuf: in (*Message).unmarshalSeed, the nested-extension
+# loop declared a block-local cursor b that shadowed the b []byte parameter
+# (go-best-practices/modify-parameter); rename that cursor to rawExtensions.
+# Anchored on md.L1.Extensions so the look-alike (*File) block is untouched.
+perl -0pi -e 's{^(\tif numExtensions > 0 \{\n\t\tb := b0\[posExtensions:\]\n\t\tfor i := range md\.L1\.Extensions\.List \{\n.*?^\t\}\n)}{$1 =~ s/\bb\b/rawExtensions/gr}mse' "$desc_init_file"
 
 gofmt -w "$client_file" "$users_file" "$connections_file"
 
@@ -53,5 +59,7 @@ grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "
 grep -B1 '^func _Provider_DeleteState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
+grep -qxF $'\t\trawExtensions := b0[posExtensions:]' "$desc_init_file"
+grep -qxF $'\t\t\trawExtensions = rawExtensions[n+m:]' "$desc_init_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
 ! grep -Eq '^GUACAMOLE_PASSWORD=.+' "$env_file"
