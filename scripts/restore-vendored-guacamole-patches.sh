@@ -9,6 +9,10 @@ env_file="vendor/github.com/techBeck03/guacamole-api-client/.env_example"
 tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/internal/tfplugin6/tfplugin6_grpc.pb.go"
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
+# Unary handlers in tfplugin6_grpc.pb.go whose (srv, ctx, dec, interceptor)
+# parameter order is fixed by grpc.MethodHandler, so they keep a justified
+# go-best-practices/context-first-argument suppression.
+tfplugin6_ctx_order_handlers=(DeleteState PlanResourceChange)
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
@@ -18,7 +22,9 @@ perl -0pi -e 's/(for i in \$signals\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x
 perl -pi -e 's/^(\s*)for i in \$errors$/${1}# Split the error names on newlines only, without glob expansion.\n${1}IFS=\$\x27\\n\x27 read -r -d \x27\x27 -a error_names <<<"\$errors"\n${1}for i in "\${error_names[\@]}"/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)\$cmd docker build --tag generate:\$GOOS \$GOOS$/$1\${cmd:+"\$cmd"} docker build --tag "generate:\$GOOS" "\$GOOS"/' "$mkall_file"
 perl -pi -e 's/^(\s*)\$cmd docker run --rm --interactive --tty --volume \$\(cd -- "\$\(dirname -- "\$0"\)\/\.\." && pwd\):\/build generate:\$GOOS$/$1\${cmd:+"\$cmd"} docker run --rm --interactive --tty --volume "\$(cd -- "\$(dirname -- "\$0")\/.." && pwd):\/build" "generate:\$GOOS"/' "$mkall_file"
-perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_DeleteState_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
+for handler in "${tfplugin6_ctx_order_handlers[@]}"; do
+  HANDLER="$handler" perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_\Q$ENV{HANDLER}\E_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
+done
 sed -i 's/^GUACAMOLE_PASSWORD=.*/GUACAMOLE_PASSWORD=/' "$env_file"
 if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
   printf '\n' >> "$env_file"
@@ -50,7 +56,9 @@ grep -qF "IFS=\$'\\n' read -r -d '' -a error_names <<<\"\$errors\"" "$mkerrors_f
 grep -qF 'for i in "${error_names[@]}"' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
-grep -B1 '^func _Provider_DeleteState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+for handler in "${tfplugin6_ctx_order_handlers[@]}"; do
+  grep -B1 "^func _Provider_${handler}_Handler(" "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+done
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
