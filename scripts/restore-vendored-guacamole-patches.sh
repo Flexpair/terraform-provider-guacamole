@@ -23,6 +23,7 @@ sed -i 's/^GUACAMOLE_PASSWORD=.*/GUACAMOLE_PASSWORD=/' "$env_file"
 if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
   printf '\n' >> "$env_file"
 fi
+perl -pi -e 's/^(\s*)sed 1q \$i \| sed \x27s;\^\/\/ ;;\x27 \| sh > _\$i && gofmt < _\$i > \$i$/${1}sed 1q "\$i" | sed \x27s;^\/\/ ;;\x27 | sh > "_\$i" && gofmt < "_\$i" > "\$i"/' "$mkall_file"
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 # google.golang.org/appengine is an indirect dependency: quote $PKG in its
 # regen.sh (no word splitting/globbing), read the proto package dirs line by
@@ -51,6 +52,7 @@ grep -qF 'for i in "${error_names[@]}"' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
 grep -B1 '^func _Provider_DeleteState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -qF 'sed 1q "$i" | sed '\''s;^// ;;'\'' | sh > "_$i" && gofmt < "_$i" > "$i"' "$mkall_file"
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
