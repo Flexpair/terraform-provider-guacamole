@@ -144,7 +144,7 @@ func newTestSink(testName string) (hclog.Logger, *hclog.LoggerOptions) {
 	// if TF_LOG_PATH_MASK is set, use a test-name specific logging file,
 	// instead
 	if logPathMask := os.Getenv(envLogPathMask); logPathMask != "" {
-		testName := strings.Replace(testName, "/", "__", -1)
+		testName := strings.ReplaceAll(testName, "/", "__")
 		logFile = fmt.Sprintf(logPathMask, testName)
 	}
 
