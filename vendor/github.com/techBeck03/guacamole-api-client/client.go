@@ -42,7 +42,7 @@ func New(config Config) Client {
 	var client *http.Client
 	if config.DisableTLSVerification {
 		transport := &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: false},
 		}
 		client = &http.Client{Transport: transport}
 	} else {
