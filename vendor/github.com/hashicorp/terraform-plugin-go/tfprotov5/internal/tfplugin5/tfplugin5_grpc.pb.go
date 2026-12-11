@@ -969,6 +969,9 @@ func _Provider_ListResource_Handler(srv interface{}, stream grpc.ServerStream) e
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Provider_ListResourceServer = grpc.ServerStreamingServer[ListResource_Event]
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_ValidateListResourceConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ValidateListResourceConfig_Request)
 	if err := dec(in); err != nil {
