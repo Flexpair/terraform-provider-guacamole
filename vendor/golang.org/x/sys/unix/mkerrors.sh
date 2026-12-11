@@ -667,8 +667,11 @@ errors=$(
 )
 
 # Pull out the signal names for later.
+# Split CC into a command array without glob expansion, and pass the
+# compiler flags as the original "$@" list.
 signals=$(
-	echo '#include <signal.h>' | $CC -x c - -E -dM $ccflags |
+	read -r -a cc_cmd <<<"$CC"
+	echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^SIG[A-Z0-9]+$/ { print $2 }' |
 	grep -E -v '(SIGSTKSIZE|SIGSTKSZ|SIGRT|SIGMAX64)' |
 	sort
