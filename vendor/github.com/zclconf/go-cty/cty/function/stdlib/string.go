@@ -403,7 +403,7 @@ var IndentFunc = function.New(&function.Spec{
 		}
 		data := args[1].AsString()
 		pad := strings.Repeat(" ", spaces)
-		return cty.StringVal(strings.Replace(data, "\n", "\n"+pad, -1)), nil
+		return cty.StringVal(strings.ReplaceAll(data, "\n", "\n"+pad)), nil
 	},
 })
 
