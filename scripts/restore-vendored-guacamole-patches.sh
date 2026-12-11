@@ -13,6 +13,7 @@ regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
 unicode2ragel_file="vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb"
 marker='^// no-dd-sa:go-best-practices/context-first-argument$'
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ConfigureStateStore_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
+perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ApplyResourceChange_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_PlanResourceChange_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
@@ -101,6 +102,7 @@ grep -B1 '^func _Provider_ValidateDataResourceConfig_Handler(' "$tfplugin6_grpc_
 grep -B1 '^func _Provider_LockState_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_ValidateListResourceConfig_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_ConfigureStateStore_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_ApplyResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
