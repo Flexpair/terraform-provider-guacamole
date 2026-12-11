@@ -9,6 +9,7 @@ env_file="vendor/github.com/techBeck03/guacamole-api-client/.env_example"
 tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/internal/tfplugin6/tfplugin6_grpc.pb.go"
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
+health_server_file="vendor/google.golang.org/grpc/health/server.go"
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
@@ -36,6 +37,14 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
+# google.golang.org/grpc is an indirect dependency (via hashicorp/go-plugin):
+# its health server imports grpc_health_v1 twice, as healthgrpc and healthpb.
+# Keep only the healthpb alias (as health/client.go does) while a vendor
+# refresh keeps the file.
+if [[ -f "$health_server_file" ]]; then
+  perl -0pi -e 's{^\thealthgrpc "google\.golang\.org/grpc/health/grpc_health_v1"\n}{}m and s{\bhealthgrpc\.}{healthpb.}g if m{^\thealthpb "google\.golang\.org/grpc/health/grpc_health_v1"$}m' "$health_server_file"
+  [[ "$(grep -cF '"google.golang.org/grpc/health/grpc_health_v1"' "$health_server_file")" -eq 1 ]]
+fi
 
 gofmt -w "$client_file" "$users_file" "$connections_file"
 
