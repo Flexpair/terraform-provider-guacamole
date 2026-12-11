@@ -68,7 +68,7 @@ func LogOutput(t testing.T) (logOutput io.Writer, err error) {
 
 	if logPathMask := os.Getenv(EnvLogPathMask); logPathMask != "" {
 		// Escape special characters which may appear if we have subtests
-		testName := strings.Replace(t.Name(), "/", "__", -1)
+		testName := strings.ReplaceAll(t.Name(), "/", "__")
 
 		logPath := fmt.Sprintf(logPathMask, testName)
 		var err error
