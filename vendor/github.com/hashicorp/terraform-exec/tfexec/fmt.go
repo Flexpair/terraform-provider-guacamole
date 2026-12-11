@@ -114,7 +114,7 @@ func (tf *Terraform) FormatCheck(ctx context.Context, opts ...FormatOption) (boo
 		// unformatted, parse the file list
 
 		files := []string{}
-		lines := strings.Split(strings.Replace(outBuf.String(), "\r\n", "\n", -1), "\n")
+		lines := strings.Split(strings.ReplaceAll(outBuf.String(), "\r\n", "\n"), "\n")
 		for _, l := range lines {
 			l = strings.TrimSpace(l)
 			if l == "" {
