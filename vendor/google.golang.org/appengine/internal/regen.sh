@@ -13,7 +13,7 @@ function die() {
 
 # Sanity check that the right tools are accessible.
 for tool in go protoc protoc-gen-go; do
-	q=$(which $tool) || die "didn't find $tool"
+	q="$(which "$tool")" || die "didn't find $tool"
 	echo 1>&2 "$tool: $q"
 done
 

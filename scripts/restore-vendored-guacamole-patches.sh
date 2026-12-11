@@ -24,9 +24,10 @@ if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
   printf '\n' >> "$env_file"
 fi
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
-# google.golang.org/appengine is an indirect dependency: quote $PKG in its
-# regen.sh (no word splitting/globbing), read the proto package dirs line by
-# line, and patch protoc only while a vendor refresh keeps the file.
+# google.golang.org/appengine is an indirect dependency: quote $PKG and the
+# tool name passed to `which` in its regen.sh (no word splitting/globbing),
+# read the proto package dirs line by line, and patch protoc only while a
+# vendor refresh keeps the file.
 if [[ -f "$regen_file" ]]; then
   perl -pi -e 's/^(\s*)protoc --go_out=\. \$dir\/\*\.proto$/${1}protoc --go_out=. "\$dir"\/*.proto/' "$regen_file"
   grep -qF 'protoc --go_out=. "$dir"/*.proto' "$regen_file"
@@ -34,6 +35,8 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'pkgdir="$(go list -f '\''{{.Dir}}'\'' "$PKG")"' "$regen_file"
   perl -pi -e 's/^for dir in \$\(find \$PKG\/internal -name \x27\*\.proto\x27 \| xargs dirname \| sort \| uniq\); do$/find "\$PKG\/internal" -name \x27*.proto\x27 -exec dirname {} \\; | sort -u | while IFS= read -r dir; do/' "$regen_file"
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
+  perl -pi -e 's/^(\s*)q=\$\(which \$tool\)( \|\| die "didn\x27t find \$tool")$/${1}q="\$(which "\$tool")"$2/' "$regen_file"
+  grep -qF 'q="$(which "$tool")" || die "didn'\''t find $tool"' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
 
