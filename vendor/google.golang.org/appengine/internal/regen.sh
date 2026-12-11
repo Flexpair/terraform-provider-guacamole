@@ -22,7 +22,7 @@ pkgdir="$(go list -f '{{.Dir}}' "$PKG")"
 echo 1>&2 $pkgdir
 base=$(echo $pkgdir | sed "s,/$PKG\$,,")
 echo 1>&2 "base: $base"
-cd $base
+cd -- "$base"
 
 # Run protoc once per package.
 find "$PKG/internal" -name '*.proto' -exec dirname {} \; | sort -u | while IFS= read -r dir; do
