@@ -727,7 +727,7 @@ struct tuple errors[] = {
 	IFS=$'\n' read -r -d '' -a error_names <<<"$errors"
 	for i in "${error_names[@]}"
 	do
-		echo -E '	{'$i', "'$i'" },'
+		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
 
 	echo -E "
