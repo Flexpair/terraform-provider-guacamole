@@ -1340,6 +1340,9 @@ func RegisterProvisionerServer(s grpc.ServiceRegistrar, srv ProvisionerServer) {
 	s.RegisterService(&Provisioner_ServiceDesc, srv)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provisioner_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provisioner_GetSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetProvisionerSchema_Request)
 	if err := dec(in); err != nil {
