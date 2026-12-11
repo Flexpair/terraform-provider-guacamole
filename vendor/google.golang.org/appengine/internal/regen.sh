@@ -20,7 +20,7 @@ done
 echo -n 1>&2 "finding package dir... "
 pkgdir="$(go list -f '{{.Dir}}' "$PKG")"
 echo 1>&2 $pkgdir
-base=$(echo $pkgdir | sed "s,/$PKG\$,,")
+base="${pkgdir%/"$PKG"}"
 echo 1>&2 "base: $base"
 cd $base
 
