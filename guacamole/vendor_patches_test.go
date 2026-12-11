@@ -45,8 +45,9 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	}
 }
 
-// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the error and
-// signal table loops of the vendored golang.org/x/sys/unix mkerrors.sh (see
+// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the errno
+// regexp preprocessor call and the error and signal table loops of the
+// vendored golang.org/x/sys/unix mkerrors.sh (see
 // scripts/restore-vendored-guacamole-patches.sh). It fails when a
 // `go mod vendor` refresh silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
@@ -57,5 +58,8 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	}
 	if !strings.Contains(mkerrorsSrc, `printf '\t{%s, "%s" },\n' "$i" "$i"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n\tdo\n\t\techo") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	}
+	if !strings.Contains(mkerrorsSrc, "read -r -a cc_cmd <<<\"$CC\"\necho '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n") || strings.Contains(mkerrorsSrc, "\necho '#include <errno.h>' | $CC -x c - -E -dM $ccflags |\n") {
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted errno regexp patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
 }
