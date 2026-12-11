@@ -238,7 +238,7 @@ func (h *Helper) NewWorkingDir(ctx context.Context, t TestControl) (*WorkingDir,
 	// environment variable should take precedence over TF_ACC_LOG_PATH.
 	if tfLogPathMask != "" {
 		// Escape special characters which may appear if we have subtests
-		testName := strings.Replace(t.Name(), "/", "__", -1)
+		testName := strings.ReplaceAll(t.Name(), "/", "__")
 		logPath = fmt.Sprintf(tfLogPathMask, testName)
 		logPathEnvVar = EnvTfLogPathMask
 	}
