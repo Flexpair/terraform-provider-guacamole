@@ -24,8 +24,8 @@ jobs:
           go mod tidy
           go mod vendor
 
-      - name: Restore Flexpair vendored Guacamole API client patches
-        run: bash scripts/restore-vendored-guacamole-patches.sh
+      - name: Check vendored library patches
+        run: bash scripts/check-vendor-patches.sh
 
       - name: Commit changes
         run: |
