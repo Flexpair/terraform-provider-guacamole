@@ -11,6 +11,7 @@ tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/i
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
 unicode2ragel_file="vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb"
+marker='^// no-dd-sa:go-best-practices/context-first-argument$'
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ConfigureStateStore_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_PlanResourceChange_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_GetProviderSchema_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
@@ -74,20 +75,20 @@ grep -qF "IFS=\$'\\n' read -r -d '' -a error_names <<<\"\$errors\"" "$mkerrors_f
 grep -qF 'for i in "${error_names[@]}"' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
-grep -B1 '^func _Provider_UpgradeResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_ValidateActionConfig_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provisioner_GetSchema_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_MoveResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -B1 '^func _Provider_UpgradeResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_ValidateActionConfig_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provisioner_GetSchema_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_MoveResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 for handler in DeleteState StopProvider; do
-  grep -B1 "^func _Provider_${handler}_Handler(" "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+  grep -B1 "^func _Provider_${handler}_Handler(" "$tfplugin6_grpc_file" | grep -q "$marker"
 done
-grep -B1 '^func _Provider_ValidateDataResourceConfig_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_LockState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_ValidateListResourceConfig_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_ConfigureStateStore_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_GetProviderSchema_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -B1 '^func _Provider_ValidateDataResourceConfig_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_LockState_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_ValidateListResourceConfig_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_ConfigureStateStore_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_GetProviderSchema_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
