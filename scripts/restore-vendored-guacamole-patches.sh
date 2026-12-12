@@ -26,13 +26,18 @@ fi
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # google.golang.org/appengine is an indirect dependency: quote $PKG in its
-# regen.sh (no word splitting/globbing), read the proto package dirs line by
-# line, and patch protoc only while a vendor refresh keeps the file.
+# regen.sh (no word splitting/globbing), stop if the base dir is empty or cd
+# into it fails (so protoc and sed -i never run from the caller's dir), read
+# the proto package dirs line by line, and patch protoc only while a vendor
+# refresh keeps the file.
 if [[ -f "$regen_file" ]]; then
   perl -pi -e 's/^(\s*)protoc --go_out=\. \$dir\/\*\.proto$/${1}protoc --go_out=. "\$dir"\/*.proto/' "$regen_file"
   grep -qF 'protoc --go_out=. "$dir"/*.proto' "$regen_file"
   perl -pi -e 's/^pkgdir=\$\((go list -f \S+) \$PKG\)$/pkgdir="\$($1 "\$PKG")"/' "$regen_file"
   grep -qxF 'pkgdir="$(go list -f '\''{{.Dir}}'\'' "$PKG")"' "$regen_file"
+  perl -pi -e 's/^cd \$base$/# An empty base would not make cd fail, so reject it explicitly.\n[[ -n "\$base" ]] || die "could not determine base directory of \$PKG"\ncd -- "\$base" || exit 1/' "$regen_file"
+  grep -qxF '[[ -n "$base" ]] || die "could not determine base directory of $PKG"' "$regen_file"
+  grep -qxF 'cd -- "$base" || exit 1' "$regen_file"
   perl -pi -e 's/^for dir in \$\(find \$PKG\/internal -name \x27\*\.proto\x27 \| xargs dirname \| sort \| uniq\); do$/find "\$PKG\/internal" -name \x27*.proto\x27 -exec dirname {} \\; | sort -u | while IFS= read -r dir; do/' "$regen_file"
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
 fi
