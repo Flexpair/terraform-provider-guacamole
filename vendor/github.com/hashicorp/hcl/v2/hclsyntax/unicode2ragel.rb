@@ -30,7 +30,7 @@ require 'optparse'
 require 'open-uri'
 
 ENCODINGS = [ :utf8, :ucs4 ]
-ALPHTYPES = { :utf8 => "byte", :ucs4 => "rune" }
+ALPHTYPES = { utf8: "byte", ucs4: "rune" }
 DEFAULT_CHART_URL = "http://www.unicode.org/Public/5.1.0/ucd/DerivedCoreProperties.txt"
 DEFAULT_MACHINE_NAME= "WChar"
 
