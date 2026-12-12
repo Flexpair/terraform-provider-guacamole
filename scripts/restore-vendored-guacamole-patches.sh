@@ -39,7 +39,8 @@ perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # google.golang.org/appengine is an indirect dependency: quote $PKG in its
 # regen.sh (no word splitting/globbing), read the proto package dirs line by
-# line, and patch protoc only while a vendor refresh keeps the file.
+# line, hand the generated .pb.go files to sed via find -exec instead of a
+# word-splitting for loop, and patch only while a vendor refresh keeps the file.
 if [[ -f "$regen_file" ]]; then
   perl -pi -e 's/^(\s*)protoc --go_out=\. \$dir\/\*\.proto$/${1}protoc --go_out=. "\$dir"\/*.proto/' "$regen_file"
   grep -qF 'protoc --go_out=. "$dir"/*.proto' "$regen_file"
@@ -47,6 +48,8 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'pkgdir="$(go list -f '\''{{.Dir}}'\'' "$PKG")"' "$regen_file"
   perl -pi -e 's/^for dir in \$\(find \$PKG\/internal -name \x27\*\.proto\x27 \| xargs dirname \| sort \| uniq\); do$/find "\$PKG\/internal" -name \x27*.proto\x27 -exec dirname {} \\; | sort -u | while IFS= read -r dir; do/' "$regen_file"
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
+  perl -0pi -e 's{^for f in \$\(find \$PKG/internal -name \x27\*\.pb\.go\x27\); do\n((?:[ \t]+#.*\n)*)[ \t]+sed -i \x27/proto\.RegisterEnum/d\x27 \$f\ndone\n}{my $c = $1; $c =~ s/^[ \t]+//mg; $c . "find \"\$PKG/internal\" -type f -name \x27*.pb.go\x27 -exec sed -i \x27/proto.RegisterEnum/d\x27 {} +\n"}me' "$regen_file"
+  grep -qxF 'find "$PKG/internal" -type f -name '\''*.pb.go'\'' -exec sed -i '\''/proto.RegisterEnum/d'\'' {} +' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
 # github.com/hashicorp/hcl/v2 is an indirect dependency: build the UCS-4 range
