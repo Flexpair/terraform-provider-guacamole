@@ -26,6 +26,13 @@ has() {
   fi
 }
 
+has_line() {
+  if ! grep -qxF -- "$3" "$1"; then
+    echo "Fehlt: $2 in $1" >&2
+    missing=1
+  fi
+}
+
 # has_not <datei> <beschreibung> <text>: meldet, wenn <text> noch vorhanden ist
 has_not() {
   if grep -qF -- "$3" "$1"; then
@@ -54,9 +61,11 @@ has "$mkall_file" "zsyscall-Datei ohne Variablen-Teilung" 'gofmt -w zsyscall_${G
 
 # gRPC-Generierungsdateien: Kommentar zur Parameterreihenfolge
 for spec in \
+  "$tfplugin5_grpc_file:_Provider_ValidateActionConfig_Handler" \
   "$tfplugin5_grpc_file:_Provisioner_GetSchema_Handler" \
   "$tfplugin5_grpc_file:_Provider_MoveResourceState_Handler" \
   "$tfplugin6_grpc_file:_Provider_DeleteState_Handler" \
+  "$tfplugin6_grpc_file:_Provider_StopProvider_Handler" \
   "$tfplugin6_grpc_file:_Provider_ValidateListResourceConfig_Handler" \
   "$tfplugin6_grpc_file:_Provider_ConfigureStateStore_Handler" \
   "$tfplugin6_grpc_file:_Provider_PlanResourceChange_Handler"
@@ -79,8 +88,8 @@ fi
 # Code-Generierung, nur falls die Dateien vorhanden sind
 if [[ -f "$regen_file" ]]; then
   has "$regen_file" "protoc mit Anführungszeichen" 'protoc --go_out=. "$dir"/*.proto'
-  has "$regen_file" "Paketverzeichnis als Variable" 'pkgdir="$(go list -f'
-  has "$regen_file" "Proto-Dateien zeilenweise" "while IFS= read -r dir; do"
+  has_line "$regen_file" "Paketverzeichnis als Variable" 'pkgdir="$(go list -f '\''{{.Dir}}'\'' "$PKG")"'
+  has_line "$regen_file" "Proto-Dateien zeilenweise" 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do'
 fi
 
 if [[ -f "$unicode2ragel_file" ]]; then
