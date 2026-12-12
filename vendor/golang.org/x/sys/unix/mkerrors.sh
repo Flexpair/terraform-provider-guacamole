@@ -689,7 +689,7 @@ echo
 echo "//go:build ${GOARCH} && ${GOOS}"
 echo
 go tool cgo -godefs -- "$@" _const.go >_error.out
-cat _error.out | grep -vf _error.grep | grep -vf _signal.grep
+grep -vf _error.grep _error.out | grep -vf _signal.grep
 echo
 echo '// Errors'
 echo 'const ('
