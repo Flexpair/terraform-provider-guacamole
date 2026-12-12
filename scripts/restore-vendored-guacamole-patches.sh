@@ -10,6 +10,7 @@ tfplugin5_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov5/i
 tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/internal/tfplugin6/tfplugin6_grpc.pb.go"
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
+unicode2ragel_file="vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb"
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
@@ -22,6 +23,7 @@ perl -pi -e 's/^(\s*)\$cmd docker run --rm --interactive --tty --volume \$\(cd -
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_MoveResourceState_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_DeleteState_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provisioner_ValidateProvisionerConfig_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provisioner_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
+perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ValidateListResourceConfig_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ConfigureStateStore_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 sed -i 's/^GUACAMOLE_PASSWORD=.*/GUACAMOLE_PASSWORD=/' "$env_file"
 if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
@@ -41,6 +43,13 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
+# github.com/hashicorp/hcl/v2 is an indirect dependency: build the UCS-4 range
+# end in its unicode2ragel.rb with string interpolation instead of `+`
+# concatenation, only while a vendor refresh keeps the file.
+if [[ -f "$unicode2ragel_file" ]]; then
+  perl -pi -e 's/^(\s*)rangestr << "\.\.0x" \+ to_hex\(range\.end\) if range\.begin != range\.end$/${1}rangestr << "..0x#{to_hex(range.end)}" if range.begin != range.end/' "$unicode2ragel_file"
+  grep -qF 'rangestr << "..0x#{to_hex(range.end)}" if range.begin != range.end' "$unicode2ragel_file"
+fi
 
 gofmt -w "$client_file" "$users_file" "$connections_file"
 
@@ -58,6 +67,7 @@ grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "
 grep -B1 '^func _Provider_MoveResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provider_DeleteState_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provisioner_ValidateProvisionerConfig_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -B1 '^func _Provider_ValidateListResourceConfig_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provider_ConfigureStateStore_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
