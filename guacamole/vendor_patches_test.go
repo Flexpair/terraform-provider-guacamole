@@ -45,13 +45,18 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	}
 }
 
-// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the vendored
-// golang.org/x/sys/unix mkerrors.sh: the error and signal table loops, and $CC
-// and the compiler flags in the cgo -godefs preprocessor pipeline (see
-// scripts/restore-vendored-guacamole-patches.sh). It fails when a
-// `go mod vendor` refresh silently drops them.
+// TestVendoredUnixMkerrorsPatch guards the local fixes in the vendored
+// golang.org/x/sys/unix mkerrors.sh: the quoted expansions in the error and
+// signal table loops, $CC and compiler flags in the cgo -godefs preprocessor
+// pipeline, and grep reading _error.out directly instead of through a
+// redundant cat (see scripts/restore-vendored-guacamole-patches.sh). It fails
+// when a `go mod vendor` refresh silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	mkerrorsSrc := readVendorFile(t, "../vendor/golang.org/x/sys/unix/mkerrors.sh")
+
+	if !strings.Contains(mkerrorsSrc, "\ngrep -vf _error.grep _error.out | grep -vf _signal.grep\n") || strings.Contains(mkerrorsSrc, "cat _error.out | grep -vf _error.grep") {
+		t.Error("vendored x/sys mkerrors.sh is missing the direct _error.out read patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	}
 
 	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`) || !strings.Contains(mkerrorsSrc, `for i in "${error_names[@]}"`) || strings.Contains(mkerrorsSrc, "for i in $errors\n") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see scripts/restore-vendored-guacamole-patches.sh)")
