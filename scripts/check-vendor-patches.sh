@@ -20,23 +20,28 @@ missing=0
 
 # has <datei> <beschreibung> <text>: meldet, wenn <text> nicht vorhanden ist
 has() {
-  if ! grep -qF -- "$3" "$1"; then
-    echo "Fehlt: $2 in $1" >&2
+  local file="$1" description="$2" text="$3"
+  if ! grep -qF -- "$text" "$file"; then
+    echo "Fehlt: $description in $file" >&2
     missing=1
   fi
 }
 
+
 has_line() {
-  if ! grep -qxF -- "$3" "$1"; then
-    echo "Fehlt: $2 in $1" >&2
+  local file="$1" description="$2" text="$3"
+  if ! grep -qxF -- "$text" "$file"; then
+    echo "Fehlt: $description in $file" >&2
     missing=1
   fi
 }
+
 
 # has_not <datei> <beschreibung> <text>: meldet, wenn <text> noch vorhanden ist
 has_not() {
-  if grep -qF -- "$3" "$1"; then
-    echo "Noch vorhanden (muss entfernt sein): $2 in $1" >&2
+  local file="$1" description="$2" text="$3"
+  if grep -qF -- "$text" "$file"; then
+    echo "Noch vorhanden (muss entfernt sein): $description in $file" >&2
     missing=1
   fi
 }

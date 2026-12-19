@@ -56,15 +56,15 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`) || !strings.Contains(mkerrorsSrc, `for i in "${error_names[@]}"`) || strings.Contains(mkerrorsSrc, "for i in $errors\n") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see docs/vendor-patches.md)")
 	}
-	printf_format := `{%s, "%s" },`
-	printf_args := `"$i" "$i"`
-	printf_lines := 0
+	printfFormat := `{%s, "%s" },`
+	printfArgs := `"$i" "$i"`
+	printfCount := 0
 	for _, line := range strings.Split(mkerrorsSrc, string(byte(10))) {
-		if strings.Contains(line, printf_format) && strings.Contains(line, printf_args) {
-			printf_lines++
+		if strings.Contains(line, printfFormat) && strings.Contains(line, printfArgs) {
+			printfCount++
 		}
 	}
-	if printf_lines != 2 {
+	if printfCount != 2 {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted printf patch for the error and signal tables (see docs/vendor-patches.md)")
 	}
 	if !strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) || strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | $CC`) {
