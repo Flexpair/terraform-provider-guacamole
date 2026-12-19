@@ -46,15 +46,24 @@ if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
 fi
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
-# google.golang.org/appengine is an indirect dependency: quote $PKG in its
-# regen.sh (no word splitting/globbing), read the proto package dirs line by
-# line, hand the generated .pb.go files to sed via find -exec instead of a
-# word-splitting for loop, and patch only while a vendor refresh keeps the file.
+# google.golang.org/appengine is an indirect dependency: quote $PKG and
+# $pkgdir (no word splitting/globbing), derive the base directory with a
+# parameter expansion instead of an unquoted echo/sed pipeline, stop if the
+# base is empty or equals the package dir (so protoc and sed -i never run
+# from the caller's dir), read the proto package dirs line by line, and patch
+# protoc and the .pb.go cleanup only while a vendor refresh keeps the file.
 if [[ -f "$regen_file" ]]; then
   perl -pi -e 's/^(\s*)protoc --go_out=\. \$dir\/\*\.proto$/${1}protoc --go_out=. "\$dir"\/*.proto/' "$regen_file"
   grep -qF 'protoc --go_out=. "$dir"/*.proto' "$regen_file"
   perl -pi -e 's/^pkgdir=\$\((go list -f \S+) \$PKG\)$/pkgdir="\$($1 "\$PKG")"/' "$regen_file"
   grep -qxF 'pkgdir="$(go list -f '\''{{.Dir}}'\'' "$PKG")"' "$regen_file"
+  perl -pi -e 's/^echo 1>&2 \$pkgdir$/echo 1>&2 "\$pkgdir"/' "$regen_file"
+  grep -qxF 'echo 1>&2 "$pkgdir"' "$regen_file"
+  perl -pi -e 's{^base=\$\(echo \$pkgdir.*$}{base=\${pkgdir%/\"\$PKG\"}}' "$regen_file"
+  grep -qxF 'base=${pkgdir%/"$PKG"}' "$regen_file"
+  perl -pi -e 's/^cd \$base$/# An empty base or a base equal to the package dir would cd to the wrong place.\n[[ -n "\$base" && "\$base" != "\$pkgdir" ]] || die "could not determine base directory of \$PKG"\ncd -- "\$base" || exit 1/' "$regen_file"
+  grep -qxF '[[ -n "$base" && "$base" != "$pkgdir" ]] || die "could not determine base directory of $PKG"' "$regen_file"
+  grep -qxF 'cd -- "$base" || exit 1' "$regen_file"
   perl -pi -e 's/^for dir in \$\(find \$PKG\/internal -name \x27\*\.proto\x27 \| xargs dirname \| sort \| uniq\); do$/find "\$PKG\/internal" -name \x27*.proto\x27 -exec dirname {} \\; | sort -u | while IFS= read -r dir; do/' "$regen_file"
   grep -qxF 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do' "$regen_file"
   perl -0pi -e 's{^for f in \$\(find \$PKG/internal -name \x27\*\.pb\.go\x27\); do\n((?:[ \t]+#.*\n)*)[ \t]+sed -i \x27/proto\.RegisterEnum/d\x27 \$f\ndone\n}{my $c = $1; $c =~ s/^[ \t]+//mg; $c . "find \"\$PKG/internal\" -type f -name \x27*.pb.go\x27 -exec sed -i \x27/proto.RegisterEnum/d\x27 {} +\n"}me' "$regen_file"
