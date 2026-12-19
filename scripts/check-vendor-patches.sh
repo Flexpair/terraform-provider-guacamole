@@ -50,7 +50,7 @@ has "$connections_file" "xterm-256color" '"xterm-256color"'
 has_not "$connections_file" "xterm-25color" '"xterm-25color"'
 
 # x/sys Build-Skripte
-has "$mkerrors_file" "printf statt echo im Fehler-Listing" '{%s, "%s" },\n'
+has "$mkerrors_file" "printf statt echo im Signal-Listing mit quoted Argumenten" "printf '\t{%s, \"%s\" },\n' \"\$i\" \"\$i\""
 has "$mkerrors_file" "Fehlernamen zeilenweise lesen" "IFS=\$'\\n' read -r -d '' -a error_names <<<\"\$errors\""
 has "$mkerrors_file" "Fehlernamen-Schleife" 'for i in "${error_names[@]}"'
 has "$mkerrors_file" "Compiler mit vollem Pfad" '| "$CC" -x c - -E -dM "$@" |'
