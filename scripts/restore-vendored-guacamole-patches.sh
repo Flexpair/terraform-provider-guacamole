@@ -8,6 +8,7 @@ mkerrors_file="vendor/golang.org/x/sys/unix/mkerrors.sh"
 env_file="vendor/github.com/techBeck03/guacamole-api-client/.env_example"
 tfplugin5_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov5/internal/tfplugin5/tfplugin5_grpc.pb.go"
 tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/internal/tfplugin6/tfplugin6_grpc.pb.go"
+health_grpc_file="vendor/google.golang.org/grpc/health/grpc_health_v1/health_grpc.pb.go"
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
 unicode2ragel_file="vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb"
@@ -28,6 +29,7 @@ perl -pi -e 's/^(\s*)\$cmd docker build --tag generate:\$GOOS \$GOOS$/$1\${cmd:+
 perl -pi -e 's/^(\s*)\$cmd docker run --rm --interactive --tty --volume \$\(cd -- "\$\(dirname -- "\$0"\)\/\.\." && pwd\):\/build generate:\$GOOS$/$1\${cmd:+"\$cmd"} docker run --rm --interactive --tty --volume "\$(cd -- "\$(dirname -- "\$0")\/.." && pwd):\/build" "generate:\$GOOS"/' "$mkall_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_GetMetadata_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_GetSchema_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
+perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Health_Check_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Health_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$health_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_OpenEphemeralResource_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_UpgradeResourceState_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ValidateActionConfig_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
@@ -109,6 +111,7 @@ grep -B1 '^func _Provider_CallFunction_Handler(' "$tfplugin6_grpc_file" | grep -
 grep -B1 '^func _Provider_ValidateProviderConfig_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_UpgradeResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_OpenEphemeralResource_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Health_Check_Handler(' "$health_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provider_GetMetadata_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provider_GetSchema_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provider_ValidateActionConfig_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
