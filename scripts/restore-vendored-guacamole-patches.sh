@@ -10,6 +10,7 @@ tfplugin5_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov5/i
 tfplugin6_grpc_file="vendor/github.com/hashicorp/terraform-plugin-go/tfprotov6/internal/tfplugin6/tfplugin6_grpc.pb.go"
 mkall_file="vendor/golang.org/x/sys/unix/mkall.sh"
 regen_file="vendor/google.golang.org/appengine/internal/regen.sh"
+desc_init_file="vendor/google.golang.org/protobuf/internal/filedesc/desc_init.go"
 unicode2ragel_file="vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb"
 marker='^// no-dd-sa:go-best-practices/context-first-argument$'
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ConfigureStateStore_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
@@ -58,6 +59,11 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'find "$PKG/internal" -type f -name '\''*.pb.go'\'' -exec sed -i '\''/proto.RegisterEnum/d'\'' {} +' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
+# google.golang.org/protobuf: in (*Message).unmarshalSeed, the nested-extension
+# loop declared a block-local cursor b that shadowed the b []byte parameter
+# (go-best-practices/modify-parameter); rename that cursor to rawExtensions.
+# Anchored on md.L1.Extensions so the look-alike (*File) block is untouched.
+perl -0pi -e 's{^(\tif numExtensions > 0 \{\n\t\tb := b0\[posExtensions:\]\n\t\tfor i := range md\.L1\.Extensions\.List \{\n.*?^\t\}\n)}{$1 =~ s/\bb\b/rawExtensions/gr}mse' "$desc_init_file"
 # github.com/hashicorp/hcl/v2 is an indirect dependency: build the UCS-4 range
 # end in its unicode2ragel.rb with string interpolation instead of `+`
 # concatenation, only while a vendor refresh keeps the file.
@@ -101,5 +107,7 @@ grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | 
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
+grep -qxF $'\t\trawExtensions := b0[posExtensions:]' "$desc_init_file"
+grep -qxF $'\t\t\trawExtensions = rawExtensions[n+m:]' "$desc_init_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
 ! grep -Eq '^GUACAMOLE_PASSWORD=.+' "$env_file"
