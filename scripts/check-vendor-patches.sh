@@ -50,33 +50,50 @@ has "$connections_file" "xterm-256color" '"xterm-256color"'
 has_not "$connections_file" "xterm-25color" '"xterm-25color"'
 
 # x/sys Build-Skripte
-has "$mkerrors_file" "printf statt echo im Signal-Listing mit quoted Argumenten" "printf '\t{%s, \"%s\" },\n' \"\$i\" \"\$i\""
+# Fehler- und Signal-Tabelle: Format und quoted Argumente auf beiden Zeilen.
+printf_format='{%s, "%s" },'
+printf_args='"$i" "$i"'
+printf_lines=$(grep -F -- "$printf_format" "$mkerrors_file" | grep -cF -- "$printf_args" || true)
+if [[ "$printf_lines" -ne 2 ]]; then
+  echo "Fehlt: printf-Zeilen mit Format und quoted Argumenten in Fehler- und Signal-Tabelle in $mkerrors_file" >&2
+  missing=1
+fi
 has "$mkerrors_file" "Fehlernamen zeilenweise lesen" "IFS=\$'\\n' read -r -d '' -a error_names <<<\"\$errors\""
 has "$mkerrors_file" "Fehlernamen-Schleife" 'for i in "${error_names[@]}"'
-has "$mkerrors_file" "Compiler mit vollem Pfad" '| "$CC" -x c - -E -dM "$@" |'
+has "$mkerrors_file" "cgo-Pipeline mit quoted CC und \$@" 'echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |'
+has_not "$mkerrors_file" "altes unquoted cgo-Pipeline" 'echo "${!indirect} $includes" | $CC'
 has "$mkall_file" "Docker-Build mit Build-Tag" '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"'
 has "$mkall_file" "Docker-Lauf mit Build-Tag" '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"'
 has "$mkall_file" "Temp-Datei mit Anführungszeichen" 'rm "_$i"'
 has "$mkall_file" "zsyscall-Datei ohne Variablen-Teilung" 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go'
 
-# gRPC-Generierungsdateien: Kommentar zur Parameterreihenfolge
-for spec in \
-  "$tfplugin5_grpc_file:_Provider_ValidateActionConfig_Handler" \
-  "$tfplugin5_grpc_file:_Provisioner_GetSchema_Handler" \
-  "$tfplugin5_grpc_file:_Provider_MoveResourceState_Handler" \
-  "$tfplugin6_grpc_file:_Provider_DeleteState_Handler" \
-  "$tfplugin6_grpc_file:_Provider_StopProvider_Handler" \
-  "$tfplugin6_grpc_file:_Provider_ValidateListResourceConfig_Handler" \
-  "$tfplugin6_grpc_file:_Provider_ConfigureStateStore_Handler" \
-  "$tfplugin6_grpc_file:_Provider_PlanResourceChange_Handler"
-do
-  file="${spec%:*}"
-  handler="${spec##*:}"
-  if ! grep -B1 "^func ${handler}(" "$file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'; then
-    echo "Fehlt: Kommentar zur Parameterreihenfolge vor ${handler} in $file" >&2
+# check_grpc_markers <datei>: meldet jede unary-Handler-Funktion, ohne die
+# Direktive unmittelbar über der Definition zu stehen.
+check_grpc_markers() {
+  unmarked=$(
+    awk '
+      /^func _[A-Za-z0-9_]+_Handler\(srv (interface\{\}|any), ctx context\.Context, dec func\(interface\{\}\) error, interceptor grpc\.UnaryServerInterceptor\)/ {
+        if (prev != "// no-dd-sa:go-best-practices/context-first-argument") {
+          name = $0
+          sub(/^func /, "", name)
+          sub(/\(.*/, "", name)
+          print name
+        }
+      }
+      { prev = $0 }
+    ' "$1"
+  )
+  if [[ -n "$unmarked" ]]; then
+    echo "Fehlt: Kommentar zur Parameterreihenfolge vor:" >&2
+    while IFS= read -r handler; do
+      echo "  $handler" >&2
+    done <<< "$unmarked"
     missing=1
   fi
-done
+}
+
+check_grpc_markers "$tfplugin5_grpc_file"
+check_grpc_markers "$tfplugin6_grpc_file"
 
 # Beispielumgebungsdatei ohne Passwort
 # Genau eine aktive Zeile GUACAMOLE_PASSWORD= mit leerem Wert ist der Platzhalter.

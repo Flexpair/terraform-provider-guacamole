@@ -43,9 +43,9 @@ rather than duplicating them elsewhere.
 - **Preserve the 404 + password-preservation patterns** when adding or editing resources —
   `isNotFoundError(err)` matches the 404 substring; Read sets `d.SetId("")`, Delete treats 404 as
   success.
-- **Re-apply vendored patches after any Dependabot vendor bump:** run
-  `./scripts/restore-vendored-guacamole-patches.sh` (fixes `ioutil`→`io`, `LastActive int`→`int64`,
-  `xterm-25color`→`xterm-256color`).
+- **Check vendored patches after any Dependabot vendor bump:** run
+  `bash scripts/check-vendor-patches.sh` and restore missing patches manually as described in
+  `docs/vendor-patches.md`.
 - **Serve through `NewGRPCProviderServer` (`guacamole/grpc_provider.go`):** it wraps the SDK gRPC
   server and nulls the SDK-implicit `id` in `GenerateResourceConfig` output (SDK v2.41.1 emits it
   and `ValidateResourceTypeConfig` rejects it). Resources that declare `id` keep SDK behavior.

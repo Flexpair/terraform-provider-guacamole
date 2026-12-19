@@ -45,17 +45,29 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	}
 }
 
-// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the error and
-// signal table loops of the vendored golang.org/x/sys/unix mkerrors.sh (see
-// docs/vendor-patches.md). It fails when a `go mod vendor` refresh silently
-// drops them.
+// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the vendored
+// golang.org/x/sys/unix mkerrors.sh: the error and signal table loops, the
+// printf calls for both tables, and the cgo -godefs preprocessor pipeline
+// (see docs/vendor-patches.md). It fails when a `go mod vendor` refresh
+// silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	mkerrorsSrc := readVendorFile(t, "../vendor/golang.org/x/sys/unix/mkerrors.sh")
 
 	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`) || !strings.Contains(mkerrorsSrc, `for i in "${error_names[@]}"`) || strings.Contains(mkerrorsSrc, "for i in $errors\n") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see docs/vendor-patches.md)")
 	}
-	if !strings.Contains(mkerrorsSrc, `printf '\t{%s, "%s" },\n' "$i" "$i"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n\tdo\n\t\techo") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see docs/vendor-patches.md)")
+	printf_format := `{%s, "%s" },`
+	printf_args := `"$i" "$i"`
+	printf_lines := 0
+	for _, line := range strings.Split(mkerrorsSrc, string(byte(10))) {
+		if strings.Contains(line, printf_format) && strings.Contains(line, printf_args) {
+			printf_lines++
+		}
+	}
+	if printf_lines != 2 {
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted printf patch for the error and signal tables (see docs/vendor-patches.md)")
+	}
+	if !strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) || strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | $CC`) {
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted cgo -godefs preprocessor patch (see docs/vendor-patches.md)")
 	}
 }

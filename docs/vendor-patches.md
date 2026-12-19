@@ -37,9 +37,9 @@ Sie laufen normalerweise nicht beim Bauen, nur wenn jemand Code erzeugt.
 - `mkerrors.sh`: die Liste der Fehlernamen wird zeilenweise statt wortweise gelesen,
   und der Compiler wird mit vollem Pfad aufgerufen. Sonst kann eine Fehlernamen
   in Verdacht geraten, mehrere Namen zu sein.
-- `mkerrors.sh`: in der Signal-Tabelle steht `printf '\t{%s, "%s" },\n' "$i" "$i"`
-  statt `echo -E '\t{'$i', "'$i'" },'`. Die Signalnamen werden als Argumente
-  übergeben, damit Leerzeichen sie nicht auseinanderreißen.
+- `mkerrors.sh`: in der Fehler- und in der Signal-Tabelle steht `printf '\t{%s, "%s" },\n' "$i" "$i"`
+  statt `echo -E ...` mit unquoted `$i`. Die Namen werden als Argumente übergeben,
+  damit Leerzeichen sie nicht auseinanderreißen.
 - `mkall.sh`: Docker-Aufruf mit Build-Tag, `rm "_$i"` mit Anführungszeichen
   (Sonst könnte ein Dateiname mit Leerzeichen falsch zusammengesetzt werden) und
   die `zsyscall`-Dateinamen ohne unbemerkte Trennung von Variablen.
@@ -47,11 +47,11 @@ Sie laufen normalerweise nicht beim Bauen, nur wenn jemand Code erzeugt.
 ### Terraform-Plugin-Go (gRPC-Generierungsdateien)
 
 In den Dateien `tfprotov5/.../tfplugin5_grpc.pb.go` und
-`tfprotov6/.../tfplugin6_grpc.pb.go` stehen vor 16 Handler-Funktionen
-(fünf in der v5-Datei, elf in der v6-Datei) zwei Kommentare. Der erste
-erklärt die von gRPC vorgegebene Parameterreihenfolge `(srv, ctx, dec, interceptor)`.
-Direkt über der Funktionsdefinition muss unmittelbar die folgende exakte Zeile
-stehen, ohne andere Zeile dazwischen:
+`tfprotov6/.../tfplugin6_grpc.pb.go` steht vor jeder Handler-Funktion mit der
+gRPC-Signatur `(srv, ctx, dec, interceptor)` ein Kommentarblock. Der erste
+Satz erklärt die von gRPC vorgegebene Parameterreihenfolge
+`(srv, ctx, dec, interceptor)`. Direkt über der Funktionsdefinition muss
+unmittelbar die folgende exakte Zeile stehen, ohne andere Zeile dazwischen:
 
     // no-dd-sa:go-best-practices/context-first-argument
 
