@@ -376,7 +376,7 @@ func (mi *MessageInfo) fieldInfoForMessageListOpaqueNoPresence(si opaqueStructIn
 			}
 			val := conv.GoValueOf(v)
 			if val.IsNil() {
-				panic(fmt.Sprintf("invalid value: setting repeated field to read-only value"))
+				panic("invalid value: setting repeated field to read-only value")
 			} else {
 				rv.Elem().Set(val.Elem())
 			}
