@@ -115,7 +115,7 @@ end
 
 def to_ucs4( range )
   rangestr  =   "0x" + to_hex(range.begin)
-  rangestr << "..0x" + to_hex(range.end) if range.begin != range.end
+  rangestr << "..0x#{to_hex(range.end)}" if range.begin != range.end
   [ rangestr ]
 end
 
