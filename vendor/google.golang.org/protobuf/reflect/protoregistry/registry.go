@@ -200,7 +200,7 @@ func (r *Files) checkGenProtoConflict(path string) {
 		return
 	}
 	pkgName := strings.TrimSuffix(strings.TrimPrefix(path, "google/protobuf/"), ".proto")
-	pkgName = strings.Replace(pkgName, "_", "", -1) + "pb" // e.g., "field_mask" => "fieldmaskpb"
+	pkgName = strings.ReplaceAll(pkgName, "_", "") + "pb" // e.g., "field_mask" => "fieldmaskpb"
 	currPath := "google.golang.org/protobuf/types/known/" + pkgName
 	panic(fmt.Sprintf(""+
 		"duplicate registration of %q\n"+
