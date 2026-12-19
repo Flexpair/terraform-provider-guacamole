@@ -48,6 +48,10 @@ if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
 fi
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
+# Signal-name scan: split CC into words without glob expansion and pass the
+# compiler flags as the original "$@" list. Anchored on the `signals=$(` block
+# so the identical top-level _signal.grep pipeline is left untouched.
+perl -0pi -e 's/^(signals=\$\(\n)([ \t]*)(echo \x27#include <signal\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}${3}"\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # google.golang.org/appengine is an indirect dependency: quote $PKG and
 # $pkgdir (no word splitting/globbing), derive the base directory with a
 # parameter expansion instead of an unquoted echo/sed pipeline, stop if the
@@ -126,6 +130,8 @@ grep -B1 '^func _Provider_ApplyResourceChange_Handler(' "$tfplugin6_grpc_file" |
 grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
+grep -B1 -F 'echo '\''#include <signal.h>'\'' | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
+  grep -E '^[[:blank:]]*read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
 grep -q '^GUACAMOLE_PASSWORD=$' "$env_file"
 ! grep -Eq '^GUACAMOLE_PASSWORD=.+' "$env_file"
