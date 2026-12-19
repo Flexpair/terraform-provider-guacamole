@@ -72,6 +72,13 @@ if [[ -f "$regen_file" ]]; then
   grep -qxF 'find "$PKG/internal" -type f -name '\''*.pb.go'\'' -exec sed -i '\''/proto.RegisterEnum/d'\'' {} +' "$regen_file"
 fi
 perl -pi -e 's/zsyscall_"\$GOOSARCH"_/zsyscall_\${GOOSARCH}_/g if /^\s*echo "\$mksyscall /' "$mkall_file"
+# github.com/hashicorp/hcl/v2 is an indirect dependency: write the ALPHTYPES
+# hash in hclsyntax's unicode2ragel.rb with the Ruby 1.9 symbol-key syntax
+# (`key: value`) only while a vendor refresh keeps the file.
+if [[ -f "$unicode2ragel_file" ]]; then
+  perl -pi -e 's/^ALPHTYPES = \{ :utf8 => "byte", :ucs4 => "rune" \}$/ALPHTYPES = { utf8: "byte", ucs4: "rune" }/' "$unicode2ragel_file"
+  grep -qxF 'ALPHTYPES = { utf8: "byte", ucs4: "rune" }' "$unicode2ragel_file"
+fi
 # github.com/hashicorp/hcl/v2 is an indirect dependency: build the UCS-4 range
 # end in its unicode2ragel.rb with string interpolation instead of `+`
 # concatenation, only while a vendor refresh keeps the file.
