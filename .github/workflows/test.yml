@@ -41,7 +41,7 @@ jobs:
 
       - name: Verify vendored library patches
         run: |
-          bash scripts/restore-vendored-guacamole-patches.sh
+          bash scripts/check-vendor-patches.sh
           git diff --exit-code -- vendor/
 
       - name: Run Go tests
