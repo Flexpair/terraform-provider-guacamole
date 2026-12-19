@@ -634,7 +634,7 @@ func (c *aeContext) logFlusher(stop <-chan int) {
 			tick.Stop()
 			return
 		case <-tick.C:
-			force := time.Now().Sub(lastFlush) > forceFlushInterval
+			force := time.Since(lastFlush) > forceFlushInterval
 			if c.flushLog(force) {
 				lastFlush = time.Now()
 			}
