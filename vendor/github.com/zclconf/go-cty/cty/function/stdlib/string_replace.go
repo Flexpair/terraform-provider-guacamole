@@ -37,7 +37,7 @@ var ReplaceFunc = function.New(&function.Spec{
 		substr := args[1].AsString()
 		replace := args[2].AsString()
 
-		return cty.StringVal(strings.Replace(str, substr, replace, -1)), nil
+		return cty.StringVal(strings.ReplaceAll(str, substr, replace)), nil
 	},
 })
 
