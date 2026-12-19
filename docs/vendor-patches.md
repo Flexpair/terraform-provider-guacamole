@@ -44,8 +44,8 @@ Sie laufen normalerweise nicht beim Bauen, nur wenn jemand Code erzeugt.
 ### Terraform-Plugin-Go (gRPC-Generierungsdateien)
 
 In den Dateien `tfprotov5/.../tfplugin5_grpc.pb.go` und
-`tfprotov6/.../tfplugin6_grpc.pb.go` stehen vor acht Handler-Funktionen
-(drei in der v5-Datei, fünf in der v6-Datei) Kommentare zur Parameterreihenfolge
+`tfprotov6/.../tfplugin6_grpc.pb.go` stehen vor 16 Handler-Funktionen
+(fünf in der v5-Datei, elf in der v6-Datei) Kommentare zur Parameterreihenfolge
 `(srv, ctx, dec, interceptor)`. Diese Reihenfolge vorgegeben nicht von uns, sondern
 von gRPC. Ohne den Kommentar meldet ein
 Sicherheits-Check einen Fehler, obwohl der Code korrekt ist.
@@ -57,7 +57,8 @@ weg.
 ### Weitere Code-Erzeugung, nur falls die Dateien vorhanden sind
 
 - `vendor/google.golang.org/appengine/internal/regen.sh`: Aufruf von `protoc` mit
-  Anführungszeichen, Paketverzeichnis als Variable, Proto-Dateien zeilenweise.
+  Anführungszeichen, Paketverzeichnis als Variable, Proto-Dateien zeilenweise und
+  Bearbeitung generierter Dateien mit `find -exec`.
 - `vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb`: das Ende des
   UCS-4-Bereichs wird per Variableninsertion gebildet statt per Textverkettung.
 

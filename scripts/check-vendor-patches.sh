@@ -61,11 +61,19 @@ has "$mkall_file" "zsyscall-Datei ohne Variablen-Teilung" 'gofmt -w zsyscall_${G
 
 # gRPC-Generierungsdateien: Kommentar zur Parameterreihenfolge
 for spec in \
+  "$tfplugin5_grpc_file:_Provider_UpgradeResourceState_Handler" \
   "$tfplugin5_grpc_file:_Provider_ValidateActionConfig_Handler" \
   "$tfplugin5_grpc_file:_Provisioner_GetSchema_Handler" \
   "$tfplugin5_grpc_file:_Provider_MoveResourceState_Handler" \
+  "$tfplugin5_grpc_file:_Provider_PlanResourceChange_Handler" \
+  "$tfplugin6_grpc_file:_Provider_ImportResourceState_Handler" \
   "$tfplugin6_grpc_file:_Provider_DeleteState_Handler" \
   "$tfplugin6_grpc_file:_Provider_StopProvider_Handler" \
+  "$tfplugin6_grpc_file:_Provider_UpgradeResourceState_Handler" \
+  "$tfplugin6_grpc_file:_Provider_PlanAction_Handler" \
+  "$tfplugin6_grpc_file:_Provider_GetProviderSchema_Handler" \
+  "$tfplugin6_grpc_file:_Provider_ValidateDataResourceConfig_Handler" \
+  "$tfplugin6_grpc_file:_Provider_LockState_Handler" \
   "$tfplugin6_grpc_file:_Provider_ValidateListResourceConfig_Handler" \
   "$tfplugin6_grpc_file:_Provider_ConfigureStateStore_Handler" \
   "$tfplugin6_grpc_file:_Provider_PlanResourceChange_Handler"
@@ -90,6 +98,7 @@ if [[ -f "$regen_file" ]]; then
   has "$regen_file" "protoc mit Anführungszeichen" 'protoc --go_out=. "$dir"/*.proto'
   has_line "$regen_file" "Paketverzeichnis als Variable" 'pkgdir="$(go list -f '\''{{.Dir}}'\'' "$PKG")"'
   has_line "$regen_file" "Proto-Dateien zeilenweise" 'find "$PKG/internal" -name '\''*.proto'\'' -exec dirname {} \; | sort -u | while IFS= read -r dir; do'
+  has_line "$regen_file" "Generierte Dateien mit find -exec bearbeiten" 'find "$PKG/internal" -type f -name '\''*.pb.go'\'' -exec sed -i '\''/proto.RegisterEnum/d'\'' {} +'
 fi
 
 if [[ -f "$unicode2ragel_file" ]]; then
