@@ -480,7 +480,8 @@ ccflags="$@"
 
 	# The gcc command line prints all the #defines
 	# it encounters while processing the input
-	echo "${!indirect} $includes" | $CC -x c - -E -dM $ccflags |
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '
 		$1 != "#define" || $2 ~ /\(/ || $3 == "" {next}
 
