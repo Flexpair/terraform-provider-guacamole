@@ -37,6 +37,9 @@ Sie laufen normalerweise nicht beim Bauen, nur wenn jemand Code erzeugt.
 - `mkerrors.sh`: die Liste der Fehlernamen wird zeilenweise statt wortweise gelesen,
   und der Compiler wird mit vollem Pfad aufgerufen. Sonst kann eine Fehlernamen
   in Verdacht geraten, mehrere Namen zu sein.
+- `mkerrors.sh`: in der Signal-Tabelle steht `printf '\t{%s, "%s" },\n' "$i" "$i"`
+  statt `echo -E '\t{'$i', "'$i'" },'`. Die Signalnamen werden als Argumente
+  übergeben, damit Leerzeichen sie nicht auseinanderreißen.
 - `mkall.sh`: Docker-Aufruf mit Build-Tag, `rm "_$i"` mit Anführungszeichen
   (Sonst könnte ein Dateiname mit Leerzeichen falsch zusammengesetzt werden) und
   die `zsyscall`-Dateinamen ohne unbemerkte Trennung von Variablen.
@@ -44,20 +47,24 @@ Sie laufen normalerweise nicht beim Bauen, nur wenn jemand Code erzeugt.
 ### Terraform-Plugin-Go (gRPC-Generierungsdateien)
 
 In den Dateien `tfprotov5/.../tfplugin5_grpc.pb.go` und
-`tfprotov6/.../tfplugin6_grpc.pb.go` stehen vor acht Handler-Funktionen
-(drei in der v5-Datei, fünf in der v6-Datei) Kommentare zur Parameterreihenfolge
-`(srv, ctx, dec, interceptor)`. Diese Reihenfolge vorgegeben nicht von uns, sondern
-von gRPC. Ohne den Kommentar meldet ein
-Sicherheits-Check einen Fehler, obwohl der Code korrekt ist.
+`tfprotov6/.../tfplugin6_grpc.pb.go` stehen vor 16 Handler-Funktionen
+(fünf in der v5-Datei, elf in der v6-Datei) zwei Kommentare. Der erste
+erklärt die von gRPC vorgegebene Parameterreihenfolge `(srv, ctx, dec, interceptor)`.
+Direkt über der Funktionsdefinition muss unmittelbar die folgende exakte Zeile
+stehen, ohne andere Zeile dazwischen:
 
-Das sind reine Kommentare, keine Verhaltensänderung. Wenn der Sicherheits-Check
-so eingestellt wird, dass er diesen Fall nicht mehr meldet, können die Kommentare
-weg.
+    // no-dd-sa:go-best-practices/context-first-argument
+
+Diese Direktive unterdrückt den Sicherheits-Check, der sonst einen Fehler
+meldet, obwohl der Code korrekt ist. Das sind reine Kommentare, keine
+Verhaltensänderung. Wenn der Sicherheits-Check so eingestellt wird, dass er
+diesen Fall nicht mehr meldet, können die Kommentare weg.
 
 ### Weitere Code-Erzeugung, nur falls die Dateien vorhanden sind
 
 - `vendor/google.golang.org/appengine/internal/regen.sh`: Aufruf von `protoc` mit
-  Anführungszeichen, Paketverzeichnis als Variable, Proto-Dateien zeilenweise.
+  Anführungszeichen, Paketverzeichnis als Variable, Proto-Dateien zeilenweise und
+  Bearbeitung generierter Dateien mit `find -exec`.
 - `vendor/github.com/hashicorp/hcl/v2/hclsyntax/unicode2ragel.rb`: das Ende des
   UCS-4-Bereichs wird per Variableninsertion gebildet statt per Textverkettung.
 

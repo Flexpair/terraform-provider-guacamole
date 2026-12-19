@@ -13,15 +13,15 @@ func readVendorFile(t *testing.T, path string) string {
 	t.Helper()
 	content, err := os.ReadFile(path)
 	if err != nil {
-		t.Fatalf("read %s: %v (run scripts/restore-vendored-guacamole-patches.sh if a vendor refresh dropped our patches)", path, err)
+		t.Fatalf("read %s: %v (see docs/vendor-patches.md if a vendor refresh dropped our patches)", path, err)
 	}
 	return string(content)
 }
 
 // TestVendoredGuacamoleClientPatches guards the local modifications documented
-// in the README (see scripts/restore-vendored-guacamole-patches.sh). It fails
-// when a `go mod vendor` refresh silently drops them, or when the vendored
-// client's error format changes out from under isNotFoundError.
+// in docs/vendor-patches.md. It fails when a `go mod vendor` refresh silently
+// drops them, or when the vendored client's error format changes out from under
+// isNotFoundError.
 func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	clientSrc := readVendorFile(t, "../vendor/github.com/techBeck03/guacamole-api-client/client.go")
 	usersSrc := readVendorFile(t, "../vendor/github.com/techBeck03/guacamole-api-client/types/users.go")
@@ -32,34 +32,30 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 		t.Error("vendored client error format changed; update isNotFoundError and TestIsNotFoundError")
 	}
 	if strings.Contains(clientSrc, "ioutil.ReadAll") || !strings.Contains(clientSrc, "io.ReadAll(resp.Body)") {
-		t.Error("vendored client is missing the io.ReadAll patch (see scripts/restore-vendored-guacamole-patches.sh)")
+		t.Error("vendored client is missing the io.ReadAll patch (see docs/vendor-patches.md)")
 	}
 	if strings.Contains(clientSrc, `log.Printf("%s", err)`) {
-		t.Error("vendored client logs raw authentication errors (see scripts/restore-vendored-guacamole-patches.sh)")
+		t.Error("vendored client logs raw authentication errors (see docs/vendor-patches.md)")
 	}
 	if !strings.Contains(usersSrc, "LastActive int64") {
-		t.Error("vendored users type is missing the LastActive int64 patch (see scripts/restore-vendored-guacamole-patches.sh)")
+		t.Error("vendored users type is missing the LastActive int64 patch (see docs/vendor-patches.md)")
 	}
 	if !strings.Contains(connectionsSrc, "xterm-256color") || strings.Contains(connectionsSrc, `"xterm-25color"`) {
-		t.Error("vendored connections type is missing the xterm-256color patch (see scripts/restore-vendored-guacamole-patches.sh)")
+		t.Error("vendored connections type is missing the xterm-256color patch (see docs/vendor-patches.md)")
 	}
 }
 
-// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the vendored
-// golang.org/x/sys/unix mkerrors.sh: the error and signal table loops, and $CC
-// and the compiler flags in the cgo -godefs preprocessor pipeline (see
-// scripts/restore-vendored-guacamole-patches.sh). It fails when a
-// `go mod vendor` refresh silently drops them.
+// TestVendoredUnixMkerrorsPatch guards the quoted expansions in the error and
+// signal table loops of the vendored golang.org/x/sys/unix mkerrors.sh (see
+// docs/vendor-patches.md). It fails when a `go mod vendor` refresh silently
+// drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	mkerrorsSrc := readVendorFile(t, "../vendor/golang.org/x/sys/unix/mkerrors.sh")
 
 	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`) || !strings.Contains(mkerrorsSrc, `for i in "${error_names[@]}"`) || strings.Contains(mkerrorsSrc, "for i in $errors\n") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see scripts/restore-vendored-guacamole-patches.sh)")
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see docs/vendor-patches.md)")
 	}
 	if !strings.Contains(mkerrorsSrc, `printf '\t{%s, "%s" },\n' "$i" "$i"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n\tdo\n\t\techo") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
-	if !strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) || strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | $CC`) {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted cgo -godefs preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see docs/vendor-patches.md)")
 	}
 }

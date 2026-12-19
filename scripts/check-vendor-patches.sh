@@ -79,9 +79,12 @@ do
 done
 
 # Beispielumgebungsdatei ohne Passwort
-has "$env_file" "leerer Passwort-Platzhalter" 'GUACAMOLE_PASSWORD='
-if grep -Eq '^GUACAMOLE_PASSWORD=.+' "$env_file"; then
-  echo "Noch vorhanden (muss leer sein): ausgefülltes Passwort in $env_file" >&2
+# Genau eine aktive Zeile GUACAMOLE_PASSWORD= mit leerem Wert ist der Platzhalter.
+# Kommentierte Zeilen und exportierte oder ausgefüllte Werte zählen nicht.
+placeholder='GUACAMOLE_PASSWORD='
+has_line "$env_file" "leerer Passwort-Platzhalter" "$placeholder"
+if [[ "$(grep -vE '^[[:space:]]*#' "$env_file" | grep -cE '^[[:space:]]*(export[[:space:]]+)?GUACAMOLE_PASSWORD=.*$' || true)" -ne 1 ]]; then
+  echo "Fehlt: genau eine aktive Zeile GUACAMOLE_PASSWORD= mit leerem Wert in $env_file" >&2
   missing=1
 fi
 
