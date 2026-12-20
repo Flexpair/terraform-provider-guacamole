@@ -222,7 +222,7 @@ func (mi *MessageInfo) fieldInfoForScalarListOpaque(si opaqueStructInfo, fd prot
 		set: func(p pointer, v protoreflect.Value) {
 			pv := conv.GoValueOf(v)
 			if pv.IsNil() {
-				panic(fmt.Sprintf("invalid value: setting repeated field to read-only value"))
+				panic("invalid value: setting repeated field to read-only value")
 			}
 			mi.setPresent(p, index)
 			rv := p.Apply(fieldOffset).AsValueOf(fs.Type).Elem()
