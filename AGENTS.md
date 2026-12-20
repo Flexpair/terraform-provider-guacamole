@@ -46,6 +46,10 @@ rather than duplicating them elsewhere.
 - **Re-apply vendored patches after any Dependabot vendor bump:** run
   `./scripts/restore-vendored-guacamole-patches.sh` (fixes `ioutil`→`io`, `LastActive int`→`int64`,
   `xterm-25color`→`xterm-256color`).
+- **Do not patch `vendor/` for Datadog code-quality findings:** `code-security.datadog.yaml` skips
+  `vendor/**` for the code-quality rulesets (`go-best-practices`, `bash-code-quality`,
+  `ruby-best-practices`); security rulesets and secret scanning still cover it. If another
+  code-quality ruleset starts reporting on `vendor/`, add it there instead.
 - **Serve through `NewGRPCProviderServer` (`guacamole/grpc_provider.go`):** it wraps the SDK gRPC
   server and nulls the SDK-implicit `id` in `GenerateResourceConfig` output (SDK v2.41.1 emits it
   and `ValidateResourceTypeConfig` rejects it). Resources that declare `id` keep SDK behavior.
