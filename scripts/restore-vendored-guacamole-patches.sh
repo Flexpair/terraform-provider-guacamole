@@ -23,6 +23,37 @@ perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(fun
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
+# CWE-295: upstream New() sets InsecureSkipVerify when DisableTLSVerification
+# is true. Replace that flag with RootCAs, a caller-supplied trust store for a
+# private CA or self-signed certificate, so verification is never skipped.
+root_cas_field="$(cat <<'EOF'
+	// RootCAs, if non-nil, replaces the system roots used to verify the
+	// server TLS certificate (e.g. a private CA or a self-signed
+	// certificate). Certificate verification cannot be disabled.
+	RootCAs *x509.CertPool
+EOF
+)"
+verified_tls_client="$(cat <<'EOF'
+	client := http.DefaultClient
+	if config.RootCAs != nil {
+		// Verify the server against the configured roots instead of the
+		// system roots; the certificate chain and hostname are still checked.
+		base, ok := http.DefaultTransport.(*http.Transport)
+		if !ok {
+			base = &http.Transport{Proxy: http.ProxyFromEnvironment}
+		}
+		transport := base.Clone()
+		transport.TLSClientConfig = &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			RootCAs:    config.RootCAs,
+		}
+		client = &http.Client{Transport: transport}
+	}
+EOF
+)"
+perl -0pi -e 's/^(\t"crypto\/tls"\n)(?!\t"crypto\/x509"\n)/$1\t"crypto\/x509"\n/m' "$client_file"
+ROOT_CAS_FIELD="$root_cas_field" perl -pi -e 's/^\tDisableTLSVerification\s+bool$/$ENV{ROOT_CAS_FIELD}/' "$client_file"
+VERIFIED_TLS_CLIENT="$verified_tls_client" perl -0pi -e 's/^\tvar client \*http\.Client\n\tif config\.DisableTLSVerification \{\n\t\ttransport := &http\.Transport\{\n\t\t\tTLSClientConfig: &tls\.Config\{InsecureSkipVerify: true\},\n\t\t\}\n\t\tclient = &http\.Client\{Transport: transport\}\n\t\} else \{\n\t\tclient = http\.DefaultClient\n\t\}\n/$ENV{VERIFIED_TLS_CLIENT}\n/m' "$client_file"
 perl -0pi -e 's/LastActive int(\s+`json:"lastActive,omitempty"`)/LastActive int64$1/g' "$users_file"
 perl -0pi -e 's/"xterm-25color"/"xterm-256color"/g' "$connections_file"
 perl -0pi -e 's/(for i in \$signals\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
@@ -140,6 +171,13 @@ gofmt -w "$client_file" "$users_file" "$connections_file"
 grep -q 'io.ReadAll(resp.Body)' "$client_file"
 ! grep -q 'ioutil.ReadAll' "$client_file"
 ! grep -q 'log.Printf("%s", err)' "$client_file"
+# Fail if an upstream change kept the RootCAs patch from applying; a negated
+# `! grep` does not trip `set -e`, so test and exit explicitly.
+if grep -Eq 'InsecureSkipVerify|DisableTLSVerification' "$client_file"; then
+  echo "error: $client_file can still skip TLS certificate verification; re-port the RootCAs patch" >&2
+  exit 1
+fi
+grep -Eq '^[[:blank:]]+RootCAs:[[:blank:]]+config\.RootCAs,$' "$client_file"
 grep -q 'LastActive int64' "$users_file"
 grep -q '"xterm-256color"' "$connections_file"
 ! grep -q '"xterm-25color"' "$connections_file"

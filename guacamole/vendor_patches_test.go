@@ -37,6 +37,9 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	if strings.Contains(clientSrc, `log.Printf("%s", err)`) {
 		t.Error("vendored client logs raw authentication errors (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
+	if strings.Contains(clientSrc, "InsecureSkipVerify") || strings.Contains(clientSrc, "DisableTLSVerification") {
+		t.Error("vendored client can skip TLS certificate verification; re-apply the RootCAs patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	}
 	if !strings.Contains(usersSrc, "LastActive int64") {
 		t.Error("vendored users type is missing the LastActive int64 patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}

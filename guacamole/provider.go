@@ -2,8 +2,11 @@ package guacamole
 
 import (
 	"context"
+	"crypto/x509"
+	"errors"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -71,11 +74,20 @@ func Provider() *schema.Provider {
 					Type: schema.TypeString,
 				},
 			},
-			"disable_tls_verification": {
-				Type:        schema.TypeBool,
+			"ca_certificate": {
+				Type:        schema.TypeString,
 				Optional:    true,
-				Sensitive:   true,
-				DefaultFunc: schema.EnvDefaultFunc("GUACAMOLE_DISABLE_TLS", false),
+				DefaultFunc: schema.EnvDefaultFunc("GUACAMOLE_CA_CERTIFICATE", nil),
+			},
+			"disable_tls_verification": {
+				Type:      schema.TypeBool,
+				Optional:  true,
+				Sensitive: true,
+				// A nil default keeps the deprecation warning to configurations
+				// that actually set this argument or GUACAMOLE_DISABLE_TLS.
+				DefaultFunc:      schema.EnvDefaultFunc("GUACAMOLE_DISABLE_TLS", nil),
+				Deprecated:       "TLS certificate verification can no longer be disabled. Remove disable_tls_verification and use ca_certificate to trust a private CA or self-signed certificate.",
+				ValidateDiagFunc: validateTLSVerificationNotDisabled,
 			},
 			"disable_cookies": {
 				Type:        schema.TypeBool,
@@ -185,14 +197,53 @@ func markConnectionParametersSensitive(resource *schema.Resource, fields ...stri
 	return resource
 }
 
+// validateTLSVerificationNotDisabled rejects disable_tls_verification = true.
+// Skipping certificate verification would let anyone on the network path
+// impersonate the Guacamole server and capture the provider credentials,
+// session token, and every connection secret it manages (CWE-295).
+func validateTLSVerificationNotDisabled(v interface{}, path cty.Path) diag.Diagnostics {
+	if disabled, _ := v.(bool); !disabled {
+		return nil
+	}
+	return diag.Diagnostics{{
+		Severity:      diag.Error,
+		Summary:       "TLS certificate verification cannot be disabled",
+		Detail:        "The provider always verifies the Guacamole server certificate. If the server uses a private CA or a self-signed certificate, set ca_certificate (or GUACAMOLE_CA_CERTIFICATE) to that PEM-encoded certificate instead.",
+		AttributePath: path,
+	}}
+}
+
+// caCertPool parses a PEM-encoded CA certificate bundle into the pool used to
+// verify the Guacamole server certificate in place of the system roots. An
+// empty bundle returns a nil pool, which keeps the system roots.
+func caCertPool(pemCerts string) (*x509.CertPool, error) {
+	if strings.TrimSpace(pemCerts) == "" {
+		return nil, nil
+	}
+	pool := x509.NewCertPool()
+	if !pool.AppendCertsFromPEM([]byte(pemCerts)) {
+		return nil, errors.New("no PEM-encoded certificate could be parsed")
+	}
+	return pool, nil
+}
+
 func providerConfigure(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
 	url := strings.TrimRight(d.Get("url").(string), "/")
 	username := d.Get("username").(string)
 	password := d.Get("password").(string)
 	token := d.Get("token").(string)
 	dataSource := d.Get("data_source").(string)
-	disableTLS := d.Get("disable_tls_verification").(bool)
 	disableCookies := d.Get("disable_cookies").(bool)
+
+	rootCAs, err := caCertPool(d.Get("ca_certificate").(string))
+	if err != nil {
+		return nil, diag.Diagnostics{{
+			Severity:      diag.Error,
+			Summary:       "Invalid ca_certificate",
+			Detail:        err.Error(),
+			AttributePath: cty.GetAttrPath("ca_certificate"),
+		}}
+	}
 
 	cookies := make(map[string]string)
 	cookieMap := d.Get("cookies").(map[string]interface{})
@@ -203,14 +254,14 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData) (interface{}
 	}
 
 	config := guac.Config{
-		URL:                    url,
-		Username:               username,
-		Password:               password,
-		Token:                  token,
-		DataSource:             dataSource,
-		Cookies:                cookies,
-		DisableTLSVerification: disableTLS,
-		DisableCookies:         disableCookies,
+		URL:            url,
+		Username:       username,
+		Password:       password,
+		Token:          token,
+		DataSource:     dataSource,
+		Cookies:        cookies,
+		RootCAs:        rootCAs,
+		DisableCookies: disableCookies,
 	}
 
 	// Return a LazyClient that defers authentication until the first API call.
