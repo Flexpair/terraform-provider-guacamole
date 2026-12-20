@@ -32,6 +32,7 @@ perl -0pi -e 's/(for i in "\$\{error_names\[\@\]\}"\n\tdo\n\t\t)echo -E \x27\t\{
 perl -pi -e 's/^cat _error\.out \| grep -vf _error\.grep \| grep -vf _signal\.grep$/grep -vf _error.grep _error.out | grep -vf _signal.grep/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)\$cmd docker build --tag generate:\$GOOS \$GOOS$/$1\${cmd:+"\$cmd"} docker build --tag "generate:\$GOOS" "\$GOOS"/' "$mkall_file"
 perl -pi -e 's/^(\s*)\$cmd docker run --rm --interactive --tty --volume \$\(cd -- "\$\(dirname -- "\$0"\)\/\.\." && pwd\):\/build generate:\$GOOS$/$1\${cmd:+"\$cmd"} docker run --rm --interactive --tty --volume "\$(cd -- "\$(dirname -- "\$0")\/.." && pwd):\/build" "generate:\$GOOS"/' "$mkall_file"
+perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_GetMetadata_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_GetMetadata_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_GetSchema_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Health_Check_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Health_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$health_grpc_file"
@@ -147,6 +148,7 @@ grep -A2 -F 'for i in "${error_names[@]}"' "$mkerrors_file" |
 grep -qxF 'grep -vf _error.grep _error.out | grep -vf _signal.grep' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
+grep -B1 '^func _Provider_GetMetadata_Handler(' "$tfplugin6_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
 grep -B1 '^func _Provider_CallFunction_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_ValidateProviderConfig_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_UpgradeResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
