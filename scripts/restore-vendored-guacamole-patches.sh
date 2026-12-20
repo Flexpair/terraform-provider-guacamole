@@ -77,8 +77,12 @@ fi
 perl -pi -e 's/^(\s*)sed 1q \$i \| sed \x27s;\^\/\/ ;;\x27 \| sh > _\$i && gofmt < _\$i > \$i$/${1}sed 1q "\$i" | sed \x27s;^\/\/ ;;\x27 | sh > "_\$i" && gofmt < "_\$i" > "\$i"/' "$mkall_file"
 grep -qF "sed 1q \"\$i\" | sed 's;^// ;;' | sh > \"_\$i\" && gofmt < \"_\$i\" > \"\$i\"" "$mkall_file"
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
-perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
-perl -0pi -e 's/^(errors=\$\(\n)([ \t]*)echo \x27#include <errno\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}echo \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
+# The errno-name scan splits CC into words without glob expansion as well: a
+# quoted "$CC" treats a multi-word CC (e.g. "ccache gcc") as one command name,
+# and the failed scan silently empties the generated error table. The rule
+# also rewrites that earlier quoted "$CC" form, so a tree that still carries
+# the old patch is upgraded instead of failing verification below.
+perl -0pi -e 's/^(errors=\$\(\n)([ \t]*)echo \x27#include <errno\.h>\x27 \| (?:\$CC -x c - -E -dM \$ccflags|"\$CC" -x c - -E -dM "\$\@") \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}echo \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # Signal-name scan: split CC into words without glob expansion and pass the
 # compiler flags as the original "$@" list. Anchored on the `signals=$(` block
 # so the identical top-level _signal.grep pipeline is left untouched.
@@ -86,10 +90,6 @@ perl -0pi -e 's/^(signals=\$\(\n)([ \t]*)(echo \x27#include <signal\.h>\x27 \| )
 # Only the unindented _signal.grep pipeline matches; the identical, indented
 # line in the signals=$( scan is left untouched.
 perl -pi -e 's/^echo \x27#include <signal\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\necho \x27#include <signal.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
-# The errno-name scan splits CC into words without glob expansion as well: a
-# quoted "$CC" treats a multi-word CC (e.g. "ccache gcc") as one command name,
-# and the failed scan silently empties the generated error table.
-perl -0pi -e 's/^(errors=\$\(\n)([ \t]*)echo \x27#include <errno\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}echo \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # The top-level pipeline that writes _error.grep runs outside the cgo -godefs
 # subshell, so it splits CC into its own array. The pattern is anchored at
 # column 0 so the indented errors=$( pipeline above is left untouched.
