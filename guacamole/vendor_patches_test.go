@@ -45,56 +45,119 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	}
 }
 
+// mkerrorsPatch describes one local fix in the vendored x/sys mkerrors.sh:
+// every want snippet must be present, and no reject snippet (the unpatched
+// form) may remain.
+type mkerrorsPatch struct {
+	name   string
+	want   []string
+	reject []string
+}
+
 // TestVendoredUnixMkerrorsPatch guards the local fixes in the vendored
 // golang.org/x/sys/unix mkerrors.sh: the quoted expansions in the error and
-// signal table loops, $CC and compiler flags in the cgo -godefs, signal-name
-// and _signal.grep preprocessor pipelines, and grep reading _error.out
-// directly instead of through a redundant cat (see
+// signal table loops, $CC and compiler flags in the cgo -godefs, errno-name,
+// signal-name, _error.grep and _signal.grep preprocessor pipelines, and grep
+// reading _error.out directly instead of through a redundant cat (see
 // scripts/restore-vendored-guacamole-patches.sh). It fails when a
 // `go mod vendor` refresh silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	mkerrorsSrc := readVendorFile(t, "../vendor/golang.org/x/sys/unix/mkerrors.sh")
 
-	if !strings.Contains(mkerrorsSrc, "\ngrep -vf _error.grep _error.out | grep -vf _signal.grep\n") || strings.Contains(mkerrorsSrc, "cat _error.out | grep -vf _error.grep") {
-		t.Error("vendored x/sys mkerrors.sh is missing the direct _error.out read patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	// The error and signal table loops print each entry with a fixed format
+	// string and quoted arguments.
+	const tableEntry = `printf '\t{%s, "%s" },\n' "$i" "$i"`
+
+	patches := []mkerrorsPatch{
+		{
+			name:   "direct _error.out read",
+			want:   []string{"\ngrep -vf _error.grep _error.out | grep -vf _signal.grep\n"},
+			reject: []string{"cat _error.out | grep -vf _error.grep"},
+		},
+		{
+			name: "quoted error table",
+			want: []string{
+				`IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`,
+				`for i in "${error_names[@]}"`,
+			},
+			reject: []string{"for i in $errors\n"},
+		},
+		{
+			name: "quoted error table entry",
+			want: []string{"for i in \"${error_names[@]}\"\n\tdo\n\t\t" + tableEntry + "\n"},
+		},
+		{
+			name:   "quoted signal table",
+			want:   []string{tableEntry},
+			reject: []string{"for i in $signals\n\tdo\n\t\techo"},
+		},
+		{
+			name: "split signal names",
+			want: []string{"\t" + `IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"` + "\n" +
+				"\tfor i in \"${signal_names[@]}\"\n\tdo\n\t\t" + tableEntry + "\n"},
+			reject: []string{"for i in $signals\n"},
+		},
+		{
+			name:   "quoted cgo -godefs preprocessor",
+			want:   []string{`echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`},
+			reject: []string{`echo "${!indirect} $includes" | $CC`},
+		},
+		{
+			// The errno-name scan must split CC into words too: a quoted
+			// "$CC" makes a multi-word CC (e.g. "ccache gcc") an unknown
+			// command, and the failed scan silently empties the generated
+			// error table.
+			name:   "split-CC errno-name scan",
+			want:   []string{"\nerrors=$(\n\tread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n\techo '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n"},
+			reject: []string{`| "$CC" -x c`},
+		},
+		{
+			// The top-level _error.grep pipeline runs outside the cgo -godefs
+			// subshell, so it needs its own cc_cmd split directly before it.
+			name:   "quoted _error.grep preprocessor",
+			want:   []string{"\nread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\necho '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n"},
+			reject: []string{"\necho '#include <errno.h>' | $CC"},
+		},
+		{
+			name:   "quoted signal-name preprocessor",
+			want:   []string{"signals=$(\n\tread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n\techo '#include <signal.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n"},
+			reject: []string{"signals=$(\n\techo '#include <signal.h>' | $CC"},
+		},
+		{
+			// cc_cmd from the cgo -godefs pipeline lives in a subshell, so the
+			// top-level _signal.grep pipeline must split $CC itself.
+			name: "quoted _signal.grep preprocessor",
+			want: []string{"\nread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n" +
+				`echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |` + "\n"},
+			reject: []string{"\necho '#include <signal.h>' | $CC"},
+		},
 	}
 
-	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a error_names <<<"$errors"`) || !strings.Contains(mkerrorsSrc, `for i in "${error_names[@]}"`) || strings.Contains(mkerrorsSrc, "for i in $errors\n") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	for _, p := range patches {
+		t.Run(p.name, func(t *testing.T) {
+			if !containsAll(mkerrorsSrc, p.want) || containsAny(mkerrorsSrc, p.reject) {
+				t.Errorf("vendored x/sys mkerrors.sh is missing the %s patch (see scripts/restore-vendored-guacamole-patches.sh)", p.name)
+			}
+		})
 	}
-	if !strings.Contains(mkerrorsSrc, "for i in \"${error_names[@]}\"\n\tdo\n\t\t"+`printf '\t{%s, "%s" },\n' "$i" "$i"`+"\n") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table entry patch (see scripts/restore-vendored-guacamole-patches.sh)")
+}
+
+// containsAll reports whether s contains every substring in subs.
+func containsAll(s string, subs []string) bool {
+	for _, sub := range subs {
+		if !strings.Contains(s, sub) {
+			return false
+		}
 	}
-	if !strings.Contains(mkerrorsSrc, `printf '\t{%s, "%s" },\n' "$i" "$i"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n\tdo\n\t\techo") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	return true
+}
+
+// containsAny reports whether s contains at least one substring in subs.
+func containsAny(s string, subs []string) bool {
+	for _, sub := range subs {
+		if strings.Contains(s, sub) {
+			return true
+		}
 	}
-	signalLoopPatch := "\t" + `IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"` + "\n" +
-		"\tfor i in \"${signal_names[@]}\"\n\tdo\n\t\t" + `printf '\t{%s, "%s" },\n' "$i" "$i"` + "\n"
-	if !strings.Contains(mkerrorsSrc, signalLoopPatch) || strings.Contains(mkerrorsSrc, "for i in $signals\n") {
-		t.Error("vendored x/sys mkerrors.sh is missing the split signal names patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
-	if !strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) || strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | $CC`) {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted cgo -godefs preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
-	// The errno-name scan must split CC into words too: a quoted "$CC" makes
-	// a multi-word CC (e.g. "ccache gcc") an unknown command, and the failed
-	// scan silently empties the generated error table.
-	if !strings.Contains(mkerrorsSrc, "\nerrors=$(\n\tread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n\techo '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n") || strings.Contains(mkerrorsSrc, `| "$CC" -x c`) {
-		t.Error("vendored x/sys mkerrors.sh is missing the split-CC errno-name scan patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
-	// The top-level _error.grep pipeline runs outside the cgo -godefs
-	// subshell, so it needs its own cc_cmd split directly before it.
-	if !strings.Contains(mkerrorsSrc, "\nread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\necho '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n") || strings.Contains(mkerrorsSrc, "\necho '#include <errno.h>' | $CC") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted _error.grep preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
-	if !strings.Contains(mkerrorsSrc, "signals=$(\n\tread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n\techo '#include <signal.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n") || strings.Contains(mkerrorsSrc, "signals=$(\n\techo '#include <signal.h>' | $CC") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal-name preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
-	// cc_cmd from the cgo -godefs pipeline lives in a subshell, so the
-	// top-level _signal.grep pipeline must split $CC itself.
-	signalGrepPatch := "\nread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n" +
-		`echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |` + "\n"
-	if !strings.Contains(mkerrorsSrc, signalGrepPatch) || strings.Contains(mkerrorsSrc, "\necho '#include <signal.h>' | $CC") {
-		t.Error("vendored x/sys mkerrors.sh is missing the quoted _signal.grep preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
-	}
+	return false
 }
