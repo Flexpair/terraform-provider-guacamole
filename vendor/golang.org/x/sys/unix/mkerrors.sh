@@ -662,7 +662,8 @@ ccflags="$@"
 
 # Pull out the error names for later.
 errors=$(
-	echo '#include <errno.h>' | "$CC" -x c - -E -dM "$@" |
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo '#include <errno.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print $2 }' |
 	sort
 )

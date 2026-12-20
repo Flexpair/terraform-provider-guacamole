@@ -47,9 +47,9 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 
 // TestVendoredUnixMkerrorsPatch guards the local fixes in the vendored
 // golang.org/x/sys/unix mkerrors.sh: the quoted expansions in the error and
-// signal table loops, $CC and compiler flags in the cgo -godefs and
-// _error.grep preprocessor pipelines, and grep reading _error.out directly
-// instead of through a redundant cat (see
+// signal table loops, $CC and compiler flags in the cgo -godefs, errno-name
+// scan and _error.grep preprocessor pipelines, and grep reading _error.out
+// directly instead of through a redundant cat (see
 // scripts/restore-vendored-guacamole-patches.sh). It fails when a
 // `go mod vendor` refresh silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
@@ -70,6 +70,12 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	}
 	if !strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) || strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | $CC`) {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted cgo -godefs preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	}
+	// The errno-name scan must split CC into words too: a quoted "$CC" makes
+	// a multi-word CC (e.g. "ccache gcc") an unknown command, and the failed
+	// scan silently empties the generated error table.
+	if !strings.Contains(mkerrorsSrc, "\nerrors=$(\n\tread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n\techo '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n") || strings.Contains(mkerrorsSrc, `| "$CC" -x c`) {
+		t.Error("vendored x/sys mkerrors.sh is missing the split-CC errno-name scan patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
 	// The top-level _error.grep pipeline runs outside the cgo -godefs
 	// subshell, so it needs its own cc_cmd split directly before it.

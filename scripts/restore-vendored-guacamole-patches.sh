@@ -72,7 +72,10 @@ fi
 perl -pi -e 's/^(\s*)sed 1q \$i \| sed \x27s;\^\/\/ ;;\x27 \| sh > _\$i && gofmt < _\$i > \$i$/${1}sed 1q "\$i" | sed \x27s;^\/\/ ;;\x27 | sh > "_\$i" && gofmt < "_\$i" > "\$i"/' "$mkall_file"
 grep -qF "sed 1q \"\$i\" | sed 's;^// ;;' | sh > \"_\$i\" && gofmt < \"_\$i\" > \"\$i\"" "$mkall_file"
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
-perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
+# The errno-name scan splits CC into words without glob expansion as well: a
+# quoted "$CC" treats a multi-word CC (e.g. "ccache gcc") as one command name,
+# and the failed scan silently empties the generated error table.
+perl -0pi -e 's/^(errors=\$\(\n)([ \t]*)echo \x27#include <errno\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}echo \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # The top-level pipeline that writes _error.grep runs outside the cgo -godefs
 # subshell, so it splits CC into its own array. The pattern is anchored at
 # column 0 so the indented errors=$( pipeline above is left untouched.
@@ -191,7 +194,7 @@ grep -B1 '^func _Provider_ApplyResourceChange_Handler(' "$tfplugin6_grpc_file" |
 grep -B1 '^func _Provider_GetFunctions_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -qF 'rm "_$i"' "$mkall_file"
-grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
+perl -0ne 'exit(/^errors=\$\(\n[ \t]*read -r -a cc_cmd <<<"\$CC"(?:[ \t]+#.*)?\n[ \t]*echo \x27#include <errno\.h>\x27 \| "\$\{cc_cmd\[\@\]\}" -x c - -E -dM "\$\@" \|$/m ? 0 : 1)' "$mkerrors_file"
 grep -B1 -xF 'echo '\''#include <errno.h>'\'' | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
   grep -E '^read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
