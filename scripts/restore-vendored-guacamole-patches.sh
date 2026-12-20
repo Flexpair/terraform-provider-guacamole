@@ -148,14 +148,14 @@ grep -A2 -F 'for i in "${error_names[@]}"' "$mkerrors_file" |
 grep -qxF 'grep -vf _error.grep _error.out | grep -vf _signal.grep' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
-grep -B1 '^func _Provider_GenerateResourceConfig_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -B1 '^func _Provider_GenerateResourceConfig_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_CallFunction_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_ValidateProviderConfig_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_UpgradeResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_OpenEphemeralResource_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
-grep -B1 '^func _Health_Check_Handler(' "$health_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_GetMetadata_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
-grep -B1 '^func _Provider_GetSchema_Handler(' "$tfplugin5_grpc_file" | grep -q '^// no-dd-sa:go-best-practices/context-first-argument$'
+grep -B1 '^func _Health_Check_Handler(' "$health_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_GetMetadata_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_GetSchema_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_ValidateActionConfig_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provisioner_GetSchema_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_MoveResourceState_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
