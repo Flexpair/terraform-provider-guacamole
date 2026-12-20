@@ -78,6 +78,8 @@ provider "guacamole" {
 }
 ```
 
+While the server is unreachable, for example while a new gateway boots, the provider keeps retrying for up to about 30 minutes. A certificate that fails verification (untrusted issuer, expired, or not valid for the host in `url`) is reported immediately with its cause instead, because waiting will not fix it. If `ca_certificate` is not yet known during planning, for example because it comes from a component that has not been applied, the provider defers connecting, the same way it does for an empty `url`.
+
 ## Schema
 
 - **url** (String) URL of guacamole web server (defaults to environment variable `GUACAMOLE_URL`)

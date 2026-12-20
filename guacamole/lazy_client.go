@@ -1,6 +1,8 @@
 package guacamole
 
 import (
+	"crypto/tls"
+	"errors"
 	"fmt"
 	"log"
 	"strings"
@@ -147,6 +149,15 @@ func (lc *LazyClient) connectWithRetry() (*guac.Client, error) {
 				log.Printf("[INFO] Guacamole connection succeeded on attempt %d/%d", attempt, maxAttempts)
 			}
 			return client, nil
+		}
+		var certErr *tls.CertificateVerificationError
+		if errors.As(err, &certErr) {
+			// An untrusted, expired, or mismatched certificate will not start
+			// passing while the gateway boots, so fail now with the cause
+			// instead of polling for ~30 minutes. Only the TLS error is
+			// reported: it is raised during the handshake, before any request
+			// headers or tokens exist that it could expose.
+			return nil, fmt.Errorf("guacamole server certificate could not be verified (not retried): %w; set ca_certificate to the CA or self-signed certificate that issued it, and make sure it covers the host in url", certErr)
 		}
 
 		if attempt == maxAttempts {
