@@ -17,35 +17,48 @@ Be sure to checkout the release that matches the version of Guacamole you are ru
 package main
 
 import (
+	"crypto/x509"
 	"fmt"
+	"log"
+	"os"
 
 	guac "github.com/techBeck03/guacamole-api-client"
-	"github.com/techBeck03/guacamole-api-client/types"
 )
 
 func main() {
+	// Trust a private CA or self-signed certificate. Without RootCAs the
+	// system roots are used; verification itself cannot be disabled.
+	caPEM, err := os.ReadFile("guacamole-ca.pem")
+	if err != nil {
+		log.Fatal(err)
+	}
+	rootCAs := x509.NewCertPool()
+	if !rootCAs.AppendCertsFromPEM(caPEM) {
+		log.Fatal("guacamole-ca.pem contains no PEM certificate")
+	}
+
+	// Read the connection settings from the environment (see .env_example)
+	// rather than hard-coding credentials.
 	client := guac.New(guac.Config{
-		URL:                    "https://guac.example.com",
-		Username:               "guacadmin",
-		Password:               "guacadmin",
-		DisableTLSVerification: true,
+		URL:      os.Getenv("GUACAMOLE_URL"),
+		Username: os.Getenv("GUACAMOLE_USERNAME"),
+		Password: os.Getenv("GUACAMOLE_PASSWORD"),
+		RootCAs:  rootCAs,
 	})
 
-    err := client.Connect()
-
-    if err != nil {
+	err = client.Connect()
+	if err != nil {
 		log.Fatal(err)
 	} else {
 		fmt.Println("Connection successful")
-    }
-    
-    err = client.Disconnect()
+	}
 
+	err = client.Disconnect()
 	if err != nil {
 		log.Fatal(err)
 	} else {
 		fmt.Println("Disconnect successful")
-    }
+	}
 }
 ```
 

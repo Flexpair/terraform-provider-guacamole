@@ -2,6 +2,7 @@
 set -euo pipefail
 
 client_file="vendor/github.com/techBeck03/guacamole-api-client/client.go"
+client_readme_file="vendor/github.com/techBeck03/guacamole-api-client/README.md"
 users_file="vendor/github.com/techBeck03/guacamole-api-client/types/users.go"
 connections_file="vendor/github.com/techBeck03/guacamole-api-client/types/connections.go"
 mkerrors_file="vendor/golang.org/x/sys/unix/mkerrors.sh"
@@ -23,6 +24,92 @@ perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(fun
 
 perl -0pi -e 's/"io\/ioutil"/"io"/g; s/ioutil\.ReadAll/io.ReadAll/g' "$client_file"
 perl -0pi -e 's/\n\t"log"\n/\n/; s/\n\t\t\tlog\.Printf\("%s", err\)//' "$client_file"
+# CWE-295: upstream New() sets InsecureSkipVerify when DisableTLSVerification
+# is true. Replace that flag with RootCAs, a caller-supplied trust store for a
+# private CA or self-signed certificate, so verification is never skipped.
+root_cas_field="$(cat <<'EOF'
+	// RootCAs, if non-nil, replaces the system roots used to verify the
+	// server TLS certificate (e.g. a private CA or a self-signed
+	// certificate). Certificate verification cannot be disabled.
+	RootCAs *x509.CertPool
+EOF
+)"
+verified_tls_client="$(cat <<'EOF'
+	client := http.DefaultClient
+	if config.RootCAs != nil {
+		// Verify the server against the configured roots instead of the
+		// system roots; the certificate chain and hostname are still checked.
+		base, ok := http.DefaultTransport.(*http.Transport)
+		if !ok {
+			base = &http.Transport{Proxy: http.ProxyFromEnvironment}
+		}
+		transport := base.Clone()
+		transport.TLSClientConfig = &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			RootCAs:    config.RootCAs,
+		}
+		client = &http.Client{Transport: transport}
+	}
+EOF
+)"
+perl -0pi -e 's/^(\t"crypto\/tls"\n)(?!\t"crypto\/x509"\n)/$1\t"crypto\/x509"\n/m' "$client_file"
+ROOT_CAS_FIELD="$root_cas_field" perl -pi -e 's/^\tDisableTLSVerification\s+bool$/$ENV{ROOT_CAS_FIELD}/' "$client_file"
+VERIFIED_TLS_CLIENT="$verified_tls_client" perl -0pi -e 's/^\tvar client \*http\.Client\n\tif config\.DisableTLSVerification \{\n\t\ttransport := &http\.Transport\{\n\t\t\tTLSClientConfig: &tls\.Config\{InsecureSkipVerify: true\},\n\t\t\}\n\t\tclient = &http\.Client\{Transport: transport\}\n\t\} else \{\n\t\tclient = http\.DefaultClient\n\t\}\n/$ENV{VERIFIED_TLS_CLIENT}\n/m' "$client_file"
+# The upstream README usage example sets the removed DisableTLSVerification
+# field (and misses the log import), so it no longer compiles against the
+# patched client. Swap any Go example that references the field for one that
+# trusts a private CA through RootCAs and reads its credentials from the
+# environment instead of hard-coding them.
+client_readme_example="$(cat <<'EOF'
+package main
+
+import (
+	"crypto/x509"
+	"fmt"
+	"log"
+	"os"
+
+	guac "github.com/techBeck03/guacamole-api-client"
+)
+
+func main() {
+	// Trust a private CA or self-signed certificate. Without RootCAs the
+	// system roots are used; verification itself cannot be disabled.
+	caPEM, err := os.ReadFile("guacamole-ca.pem")
+	if err != nil {
+		log.Fatal(err)
+	}
+	rootCAs := x509.NewCertPool()
+	if !rootCAs.AppendCertsFromPEM(caPEM) {
+		log.Fatal("guacamole-ca.pem contains no PEM certificate")
+	}
+
+	// Read the connection settings from the environment (see .env_example)
+	// rather than hard-coding credentials.
+	client := guac.New(guac.Config{
+		URL:      os.Getenv("GUACAMOLE_URL"),
+		Username: os.Getenv("GUACAMOLE_USERNAME"),
+		Password: os.Getenv("GUACAMOLE_PASSWORD"),
+		RootCAs:  rootCAs,
+	})
+
+	err = client.Connect()
+	if err != nil {
+		log.Fatal(err)
+	} else {
+		fmt.Println("Connection successful")
+	}
+
+	err = client.Disconnect()
+	if err != nil {
+		log.Fatal(err)
+	} else {
+		fmt.Println("Disconnect successful")
+	}
+}
+EOF
+)"
+README_EXAMPLE="$client_readme_example" perl -0pi -e 's{^(```go\n)(.*?)^(```)$}{index($2, "DisableTLSVerification") >= 0 ? "$1$ENV{README_EXAMPLE}\n$3" : $&}gmse' "$client_readme_file"
 perl -0pi -e 's/LastActive int(\s+`json:"lastActive,omitempty"`)/LastActive int64$1/g' "$users_file"
 perl -0pi -e 's/"xterm-25color"/"xterm-256color"/g' "$connections_file"
 perl -0pi -e 's/(for i in \$signals\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
@@ -148,6 +235,17 @@ gofmt -w "$client_file" "$users_file" "$connections_file"
 grep -q 'io.ReadAll(resp.Body)' "$client_file"
 ! grep -q 'ioutil.ReadAll' "$client_file"
 ! grep -q 'log.Printf("%s", err)' "$client_file"
+# Fail if an upstream change kept the RootCAs patch from applying; a negated
+# `! grep` does not trip `set -e`, so test and exit explicitly.
+if grep -Eq 'InsecureSkipVerify|DisableTLSVerification' "$client_file"; then
+  echo "error: $client_file can still skip TLS certificate verification; re-port the RootCAs patch" >&2
+  exit 1
+fi
+grep -Eq '^[[:blank:]]+RootCAs:[[:blank:]]+config\.RootCAs,$' "$client_file"
+if grep -q 'DisableTLSVerification' "$client_readme_file"; then
+  echo "error: $client_readme_file still documents the removed DisableTLSVerification field; re-port the README example" >&2
+  exit 1
+fi
 grep -q 'LastActive int64' "$users_file"
 grep -q '"xterm-256color"' "$connections_file"
 ! grep -q '"xterm-25color"' "$connections_file"

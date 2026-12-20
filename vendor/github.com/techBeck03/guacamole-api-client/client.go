@@ -3,6 +3,7 @@ package guacamole
 import (
 	"bytes"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -18,14 +19,17 @@ const (
 
 // Config - Configuration details for connecting to guacamole
 type Config struct {
-	URL                    string
-	Password               string
-	Username               string
-	DisableTLSVerification bool
-	DisableCookies         bool
-	Token                  string
-	DataSource             string
-	Cookies                map[string]string
+	URL      string
+	Password string
+	Username string
+	// RootCAs, if non-nil, replaces the system roots used to verify the
+	// server TLS certificate (e.g. a private CA or a self-signed
+	// certificate). Certificate verification cannot be disabled.
+	RootCAs        *x509.CertPool
+	DisableCookies bool
+	Token          string
+	DataSource     string
+	Cookies        map[string]string
 }
 
 // Client - base client for guacamole interactions
@@ -39,14 +43,20 @@ type Client struct {
 
 // New - creates a new guacamole client
 func New(config Config) Client {
-	var client *http.Client
-	if config.DisableTLSVerification {
-		transport := &http.Transport{
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+	client := http.DefaultClient
+	if config.RootCAs != nil {
+		// Verify the server against the configured roots instead of the
+		// system roots; the certificate chain and hostname are still checked.
+		base, ok := http.DefaultTransport.(*http.Transport)
+		if !ok {
+			base = &http.Transport{Proxy: http.ProxyFromEnvironment}
+		}
+		transport := base.Clone()
+		transport.TLSClientConfig = &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			RootCAs:    config.RootCAs,
 		}
 		client = &http.Client{Transport: transport}
-	} else {
-		client = http.DefaultClient
 	}
 	return Client{
 		client: client,

@@ -135,12 +135,14 @@ This pairs with `flexpair-infra` coupling every Guacamole resource in `early-orb
 
 ## Vendored Library Changes
 
-Three files in `vendor/github.com/techBeck03/guacamole-api-client/` differ from upstream:
+These files in `vendor/github.com/techBeck03/guacamole-api-client/` differ from upstream:
 
 | File | Change | Upstream Issue |
 |------|--------|----------------|
 | `client.go` | `ioutil.ReadAll` → `io.ReadAll` | Deprecated since Go 1.16 |
+| `client.go` | `DisableTLSVerification` (`InsecureSkipVerify`) → `RootCAs`: the server certificate is always verified, optionally against a configured CA (provider `ca_certificate`) | [CWE-295](https://cwe.mitre.org/data/definitions/295.html) |
+| `README.md` | Usage example trusts a private CA via `RootCAs` instead of the removed `DisableTLSVerification`, and compiles | Follows the `client.go` TLS change |
 | `types/connections.go` | `xterm-25color` → `xterm-256color` | [#15](https://github.com/techBeck03/terraform-provider-guacamole/issues/15) |
 | `types/users.go` | `LastActive int` → `int64` | [#12](https://github.com/techBeck03/terraform-provider-guacamole/issues/12) |
 
-These same three fixes also exist as commit `7e39779` in the [Flexpair/guacamole-api-client](https://github.com/Flexpair/guacamole-api-client) fork (now archived — the vendored copies in this repo are authoritative).
+The `io.ReadAll`, `xterm-256color`, and `LastActive` fixes also exist as commit `7e39779` in the [Flexpair/guacamole-api-client](https://github.com/Flexpair/guacamole-api-client) fork (now archived — the vendored copies in this repo are authoritative).

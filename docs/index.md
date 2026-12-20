@@ -39,7 +39,6 @@ provider "guacamole" {
   url      = "https://guacamole.example.com"
   username = "guacadmin"
   password = "guacadmin"
-  disable_tls_verification = true
 }
 ```
 
@@ -50,7 +49,6 @@ provider "guacamole" {
   url         = "https://guacamole.example.com"
   token       = "8675309"
   data_source = "mysql"
-  disable_tls_verification = true
 }
 ```
 
@@ -64,9 +62,23 @@ provider "guacamole" {
   cookies     = {
     SERVERID = "field-guacp1-3"
   }
-  disable_tls_verification = true
 }
 ```
+
+## TLS Certificate Verification
+
+The provider always verifies the Guacamole server's TLS certificate, including its hostname, because the provider sends the Guacamole credentials, session token, and connection secrets to that server. If the server uses a certificate from a private CA or a self-signed certificate, trust it with `ca_certificate` instead of disabling verification.
+
+```terraform
+provider "guacamole" {
+  url            = "https://guacamole.example.com"
+  username       = "guacadmin"
+  password       = "guacadmin"
+  ca_certificate = file("${path.module}/guacamole-ca.pem")
+}
+```
+
+While the server is unreachable, for example while a new gateway boots, the provider keeps retrying for up to about 30 minutes. A certificate that fails verification (untrusted issuer, expired, or not valid for the host in `url`) is reported immediately with its cause instead, because waiting will not fix it. If `ca_certificate` is not yet known during planning, for example because it comes from a component that has not been applied, the provider defers connecting, the same way it does for an empty `url`.
 
 ## Schema
 
@@ -78,7 +90,8 @@ provider "guacamole" {
   - `mysql`
   - `postgresql`
 - **cookies** (Map[string], Optional, Sensitive) Map of cookies to be included with requests if using `token` based authentication.  This parameter helps support cookie based load balancing use cases coupled with dual factor authentication.
-- **disable_tls_verification** (Bool, Optional) Whether to disable tls verification for ssl connections (defaults to `false`)
+- **ca_certificate** (String, Optional) PEM-encoded CA certificate bundle used to verify the Guacamole server's TLS certificate, for example a private CA or the server's self-signed certificate (defaults to environment variable `GUACAMOLE_CA_CERTIFICATE`). When set, only these certificates are trusted instead of the system trust store; the certificate must still be valid for the host in `url`.
+- **disable_tls_verification** (Bool, Optional, Deprecated) No longer supported: TLS certificate verification is always enforced, and setting this argument (or `GUACAMOLE_DISABLE_TLS`) to `true` is an error. Use `ca_certificate` to trust a private CA or self-signed certificate.
 - **disable_cookies** (Bool, Optional) Whether to disable cookie collection in session (defaults to `false`)
 
 ## Using Guacamole Parameter Tokens
