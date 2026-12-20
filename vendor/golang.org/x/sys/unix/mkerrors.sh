@@ -480,7 +480,8 @@ ccflags="$@"
 
 	# The gcc command line prints all the #defines
 	# it encounters while processing the input
-	echo "${!indirect} $includes" | $CC -x c - -E -dM $ccflags |
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '
 		$1 != "#define" || $2 ~ /\(/ || $3 == "" {next}
 
@@ -661,7 +662,7 @@ ccflags="$@"
 
 # Pull out the error names for later.
 errors=$(
-	echo '#include <errno.h>' | $CC -x c - -E -dM $ccflags |
+	echo '#include <errno.h>' | "$CC" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print $2 }' |
 	sort
 )
@@ -692,7 +693,7 @@ echo
 echo "//go:build ${GOARCH} && ${GOOS}"
 echo
 go tool cgo -godefs -- "$@" _const.go >_error.out
-cat _error.out | grep -vf _error.grep | grep -vf _signal.grep
+grep -vf _error.grep _error.out | grep -vf _signal.grep
 echo
 echo '// Errors'
 echo 'const ('
@@ -730,7 +731,7 @@ struct tuple errors[] = {
 	IFS=$'\n' read -r -d '' -a error_names <<<"$errors"
 	for i in "${error_names[@]}"
 	do
-		echo -E '	{'$i', "'$i'" },'
+		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
 
 	echo -E "
