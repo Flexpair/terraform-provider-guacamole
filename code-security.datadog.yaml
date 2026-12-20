@@ -1,0 +1,22 @@
+# Datadog Code Security configuration for this repository.
+# https://docs.datadoghq.com/security/code_security/static_analysis/setup/
+#
+# vendor/ holds third-party modules written by `go mod vendor` and refreshed by
+# Dependabot (.github/workflows/dependabot-vendor.yml). Code-quality findings in
+# it cannot be fixed here without patching upstream code, so the code-quality
+# rulesets that report on vendor/ skip it (as SonarCloud does, see
+# .sonarcloud.properties). Only path filters are set: the enabled rulesets are
+# unchanged, and security rulesets (go-security, bash-security, ...) and secret
+# scanning still analyze vendor/.
+schema-version: v1.0
+sast:
+  ruleset-configs:
+    go-best-practices:
+      ignore-paths:
+        - "vendor/**"
+    bash-code-quality:
+      ignore-paths:
+        - "vendor/**"
+    ruby-best-practices:
+      ignore-paths:
+        - "vendor/**"
