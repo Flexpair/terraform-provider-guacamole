@@ -67,6 +67,8 @@ has "$mkerrors_file" "Fehlernamen zeilenweise lesen" "IFS=\$'\\n' read -r -d '' 
 has "$mkerrors_file" "Fehlernamen-Schleife" 'for i in "${error_names[@]}"'
 has "$mkerrors_file" "cgo-Pipeline mit quoted CC und \$@" 'echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |'
 has_not "$mkerrors_file" "altes unquoted cgo-Pipeline" 'echo "${!indirect} $includes" | $CC'
+has_not "$mkerrors_file" "unquoted errno-Scand oder _error.grep" "echo '#include <errno.h>' | \$CC -x c - -E -dM \$ccflags |"
+has_not "$mkerrors_file" "unquoted Signal-Scand" "echo '#include <signal.h>' | \$CC -x c - -E -dM \$ccflags |"
 has "$mkall_file" "Docker-Build mit Build-Tag" '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"'
 has "$mkall_file" "Docker-Lauf mit Build-Tag" '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"'
 has "$mkall_file" "Temp-Datei mit Anführungszeichen" 'rm "_$i"'

@@ -70,4 +70,14 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	if !strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) || strings.Contains(mkerrorsSrc, `echo "${!indirect} $includes" | $CC`) {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted cgo -godefs preprocessor patch (see docs/vendor-patches.md)")
 	}
+
+	if !strings.Contains(mkerrorsSrc, `	echo '#include <errno.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) {
+		t.Error("vendored x/sys mkerrors.sh is missing the split-CC errno-name scan patch (see docs/vendor-patches.md)")
+	}
+	if !strings.Contains(mkerrorsSrc, `	echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |`) {
+		t.Error("vendored x/sys mkerrors.sh is missing the split-CC signal-name scan patch (see docs/vendor-patches.md)")
+	}
+	if !strings.Contains(mkerrorsSrc, "echo '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |") || strings.Contains(mkerrorsSrc, "echo '#include <errno.h>' | $CC") {
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted _error.grep preprocessor patch (see docs/vendor-patches.md)")
+	}
 }

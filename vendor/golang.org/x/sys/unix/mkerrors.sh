@@ -661,25 +661,29 @@ ccflags="$@"
 ) >_const.go
 
 # Pull out the error names for later.
-errors=$(
-	echo '#include <errno.h>' | "$CC" -x c - -E -dM "$@" |
+errors=(
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo '#include <errno.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print $2 }' |
 	sort
 )
 
 # Pull out the signal names for later.
-signals=$(
-	echo '#include <signal.h>' | $CC -x c - -E -dM $ccflags |
+signals=(
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^SIG[A-Z0-9]+$/ { print $2 }' |
 	grep -E -v '(SIGSTKSIZE|SIGSTKSZ|SIGRT|SIGMAX64)' |
 	sort
 )
 
 # Again, writing regexps to a file.
-echo '#include <errno.h>' | $CC -x c - -E -dM $ccflags |
+read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+echo '#include <errno.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print "^\t" $2 "[ \t]*=" }' |
 	sort >_error.grep
-echo '#include <signal.h>' | $CC -x c - -E -dM $ccflags |
+read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^SIG[A-Z0-9]+$/ { print "^\t" $2 "[ \t]*=" }' |
 	grep -E -v '(SIGSTKSIZE|SIGSTKSZ|SIGRT|SIGMAX64)' |
 	sort >_signal.grep
@@ -690,7 +694,7 @@ echo
 echo "//go:build ${GOARCH} && ${GOOS}"
 echo
 go tool cgo -godefs -- "$@" _const.go >_error.out
-cat _error.out | grep -vf _error.grep | grep -vf _signal.grep
+grep -vf _error.grep _error.out | grep -vf _signal.grep
 echo
 echo '// Errors'
 echo 'const ('
@@ -728,7 +732,7 @@ struct tuple errors[] = {
 	IFS=$'\n' read -r -d '' -a error_names <<<"$errors"
 	for i in "${error_names[@]}"
 	do
-		printf '	{%s, "%s" },\n' "$i" "$i"
+		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
 
 	echo -E "
