@@ -55,7 +55,7 @@ func (r *MapFieldReader) readMap(k string, schema *Schema) (FieldReadResult, err
 		if strings.HasPrefix(k, prefix) {
 			resultSet = true
 
-			key := k[len(prefix):]
+			key := strings.TrimPrefix(k, prefix)
 			if key != "%" && key != "#" {
 				result[key] = v
 			}
