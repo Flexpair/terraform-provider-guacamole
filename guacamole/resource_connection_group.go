@@ -241,9 +241,7 @@ func convertGuacConnectionGroupToResourceData(d *schema.ResourceData, group *typ
 		"max_connections_per_user": group.Attributes.MaxConnectionsPerUser,
 		"enable_session_affinity":  stringToBool(group.Attributes.EnableSessionAffinity),
 	}
-	var attributeList []map[string]interface{}
-
-	attributeList = append(attributeList, attributes)
+	attributeList := []map[string]interface{}{attributes}
 
 	d.Set("attributes", attributeList)
 
