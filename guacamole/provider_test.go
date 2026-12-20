@@ -290,7 +290,7 @@ func checkDestroyedResource(resourceType, identifier, returnedIdentifier string,
 }
 
 func TestCheckDestroyedResource(t *testing.T) {
-	readError := errors.New("connection failed")
+	errRead := errors.New("connection failed")
 	cases := []struct {
 		name               string
 		returnedIdentifier string
@@ -298,9 +298,9 @@ func TestCheckDestroyedResource(t *testing.T) {
 		wantError          bool
 	}{
 		{name: "present resource", returnedIdentifier: "returned-id", wantError: true},
-		{name: "present resource despite later read error", returnedIdentifier: "returned-id", readError: readError, wantError: true},
+		{name: "present resource despite later read error", returnedIdentifier: "returned-id", readError: errRead, wantError: true},
 		{name: "not found", readError: errors.New("failed with status code 404"), wantError: false},
-		{name: "other read error", readError: readError, wantError: true},
+		{name: "other read error", readError: errRead, wantError: true},
 		{name: "empty response without not found", wantError: true},
 	}
 	for _, tc := range cases {
@@ -309,7 +309,7 @@ func TestCheckDestroyedResource(t *testing.T) {
 			if (err != nil) != tc.wantError {
 				t.Fatalf("checkDestroyedResource() error = %v, wantError %t", err, tc.wantError)
 			}
-			if tc.name == "other read error" && !errors.Is(err, readError) {
+			if tc.name == "other read error" && !errors.Is(err, errRead) {
 				t.Errorf("checkDestroyedResource() error = %v, want wrapped read error", err)
 			}
 		})

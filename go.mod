@@ -1,6 +1,6 @@
 module github.com/Flexpair/terraform-provider-guacamole
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/hashicorp/go-cty v1.5.0
