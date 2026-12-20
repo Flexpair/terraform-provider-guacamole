@@ -28,8 +28,6 @@ perl -0pi -e 's/"xterm-25color"/"xterm-256color"/g' "$connections_file"
 perl -0pi -e 's/(for i in \$signals\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)echo "\$\{!indirect\} \$includes" \| \$CC -x c - -E -dM \$ccflags \|$/${1}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${1}echo "\${!indirect} \$includes" | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)for i in \$errors$/${1}# Split the error names on newlines only, without glob expansion.\n${1}IFS=\$\x27\\n\x27 read -r -d \x27\x27 -a error_names <<<"\$errors"\n${1}for i in "\${error_names[\@]}"/' "$mkerrors_file"
-# Must run after the signal loop body patch above, which anchors on "for i in $signals".
-perl -pi -e 's/^(\s*)for i in \$signals$/${1}# Split the signal names on newlines only, without glob expansion.\n${1}IFS=\$\x27\\n\x27 read -r -d \x27\x27 -a signal_names <<<"\$signals"\n${1}for i in "\${signal_names[\@]}"/' "$mkerrors_file"
 perl -0pi -e 's/(for i in "\$\{error_names\[\@\]\}"\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
 # Must stay after the signal table echo -E -> printf rule above, which anchors
 # on the original `for i in $signals` loop header that this rule replaces.
@@ -79,7 +77,12 @@ fi
 perl -pi -e 's/^(\s*)sed 1q \$i \| sed \x27s;\^\/\/ ;;\x27 \| sh > _\$i && gofmt < _\$i > \$i$/${1}sed 1q "\$i" | sed \x27s;^\/\/ ;;\x27 | sh > "_\$i" && gofmt < "_\$i" > "\$i"/' "$mkall_file"
 grep -qF "sed 1q \"\$i\" | sed 's;^// ;;' | sh > \"_\$i\" && gofmt < \"_\$i\" > \"\$i\"" "$mkall_file"
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
-perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
+# The errno-name scan splits CC into words without glob expansion as well: a
+# quoted "$CC" treats a multi-word CC (e.g. "ccache gcc") as one command name,
+# and the failed scan silently empties the generated error table. The rule
+# also rewrites that earlier quoted "$CC" form, so a tree that still carries
+# the old patch is upgraded instead of failing verification below.
+perl -0pi -e 's/^(errors=\$\(\n)([ \t]*)echo \x27#include <errno\.h>\x27 \| (?:\$CC -x c - -E -dM \$ccflags|"\$CC" -x c - -E -dM "\$\@") \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}echo \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # Signal-name scan: split CC into words without glob expansion and pass the
 # compiler flags as the original "$@" list. Anchored on the `signals=$(` block
 # so the identical top-level _signal.grep pipeline is left untouched.
@@ -87,6 +90,10 @@ perl -0pi -e 's/^(signals=\$\(\n)([ \t]*)(echo \x27#include <signal\.h>\x27 \| )
 # Only the unindented _signal.grep pipeline matches; the identical, indented
 # line in the signals=$( scan is left untouched.
 perl -pi -e 's/^echo \x27#include <signal\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\necho \x27#include <signal.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
+# The top-level pipeline that writes _error.grep runs outside the cgo -godefs
+# subshell, so it splits CC into its own array. The pattern is anchored at
+# column 0 so the indented errors=$( pipeline above is left untouched.
+perl -pi -e 's/^echo \x27#include <errno\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\necho \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
 # google.golang.org/appengine is an indirect dependency: quote $PKG and the
 # tool name passed to `which` (no word splitting/globbing), derive the base
 # directory with a parameter expansion instead of an unquoted echo/sed
@@ -156,8 +163,6 @@ grep -B1 -F 'echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |
   grep -E '^[[:blank:]]*read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -qF "IFS=\$'\\n' read -r -d '' -a error_names <<<\"\$errors\"" "$mkerrors_file"
 grep -qF 'for i in "${error_names[@]}"' "$mkerrors_file"
-grep -qF "IFS=\$'\\n' read -r -d '' -a signal_names <<<\"\$signals\"" "$mkerrors_file"
-grep -qF 'for i in "${signal_names[@]}"' "$mkerrors_file"
 grep -A2 -F 'for i in "${error_names[@]}"' "$mkerrors_file" |
   grep -F "printf '\\t{%s, \"%s\" },\\n' \"\$i\" \"\$i\"" >/dev/null
 grep -A1 -F "IFS=\$'\\n' read -r -d '' -a signal_names <<<\"\$signals\"" "$mkerrors_file" |
@@ -209,7 +214,9 @@ grep -B1 '^func _Provider_ApplyResourceChange_Handler(' "$tfplugin6_grpc_file" |
 grep -B1 '^func _Provider_GetFunctions_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -qF 'rm "_$i"' "$mkall_file"
-grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
+perl -0ne 'exit(/^errors=\$\(\n[ \t]*read -r -a cc_cmd <<<"\$CC"(?:[ \t]+#.*)?\n[ \t]*echo \x27#include <errno\.h>\x27 \| "\$\{cc_cmd\[\@\]\}" -x c - -E -dM "\$\@" \|$/m ? 0 : 1)' "$mkerrors_file"
+grep -B1 -xF 'echo '\''#include <errno.h>'\'' | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
+  grep -E '^read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 # The indented line is the signals=$( scan, the unindented one _signal.grep.
 grep -B1 -xF $'\techo \'#include <signal.h>\' | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
   grep -E '^[[:blank:]]+read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
