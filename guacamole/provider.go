@@ -235,6 +235,9 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData) (interface{}
 	dataSource := d.Get("data_source").(string)
 	disableCookies := d.Get("disable_cookies").(bool)
 
+	if rawConfig := d.GetRawConfig(); !rawConfig.IsNull() && !rawConfig.GetAttr("ca_certificate").IsKnown() {
+		return NewLazyClient(guac.Config{}), nil
+	}
 	rootCAs, err := caCertPool(d.Get("ca_certificate").(string))
 	if err != nil {
 		return nil, diag.Diagnostics{{
