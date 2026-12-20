@@ -598,6 +598,9 @@ func RegisterProviderServer(s grpc.ServiceRegistrar, srv ProviderServer) {
 	s.RegisterService(&Provider_ServiceDesc, srv)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_GetMetadata_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetMetadata_Request)
 	if err := dec(in); err != nil {
@@ -616,6 +619,9 @@ func _Provider_GetMetadata_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_GetSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetProviderSchema_Request)
 	if err := dec(in); err != nil {
@@ -706,6 +712,9 @@ func _Provider_ValidateDataSourceConfig_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_UpgradeResourceState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UpgradeResourceState_Request)
 	if err := dec(in); err != nil {
@@ -760,6 +769,9 @@ func _Provider_Configure_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_ReadResource_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReadResource_Request)
 	if err := dec(in); err != nil {
@@ -778,6 +790,9 @@ func _Provider_ReadResource_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_PlanResourceChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PlanResourceChange_Request)
 	if err := dec(in); err != nil {
@@ -796,6 +811,9 @@ func _Provider_PlanResourceChange_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_ApplyResourceChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ApplyResourceChange_Request)
 	if err := dec(in); err != nil {
@@ -835,6 +853,9 @@ func _Provider_ImportResourceState_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_MoveResourceState_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(MoveResourceState_Request)
 	if err := dec(in); err != nil {
@@ -853,6 +874,9 @@ func _Provider_MoveResourceState_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_ReadDataSource_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReadDataSource_Request)
 	if err := dec(in); err != nil {
@@ -907,6 +931,9 @@ func _Provider_ValidateEphemeralResourceConfig_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_OpenEphemeralResource_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(OpenEphemeralResource_Request)
 	if err := dec(in); err != nil {
@@ -972,6 +999,9 @@ func _Provider_ListResource_Handler(srv interface{}, stream grpc.ServerStream) e
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Provider_ListResourceServer = grpc.ServerStreamingServer[ListResource_Event]
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_ValidateListResourceConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ValidateListResourceConfig_Request)
 	if err := dec(in); err != nil {
@@ -1026,6 +1056,9 @@ func _Provider_CallFunction_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_ValidateActionConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ValidateActionConfig_Request)
 	if err := dec(in); err != nil {
@@ -1044,6 +1077,9 @@ func _Provider_ValidateActionConfig_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provider_PlanAction_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PlanAction_Request)
 	if err := dec(in); err != nil {
@@ -1343,6 +1379,9 @@ func RegisterProvisionerServer(s grpc.ServiceRegistrar, srv ProvisionerServer) {
 	s.RegisterService(&Provisioner_ServiceDesc, srv)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provisioner_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provisioner_GetSchema_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetProvisionerSchema_Request)
 	if err := dec(in); err != nil {
@@ -1361,6 +1400,9 @@ func _Provisioner_GetSchema_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provisioner_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provisioner_ValidateProvisionerConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ValidateProvisionerConfig_Request)
 	if err := dec(in); err != nil {
@@ -1390,6 +1432,9 @@ func _Provisioner_ProvisionResource_Handler(srv interface{}, stream grpc.ServerS
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Provisioner_ProvisionResourceServer = grpc.ServerStreamingServer[ProvisionResource_Response]
 
+// The (srv, ctx, dec, interceptor) parameter order is fixed by
+// grpc.MethodHandler, which Provisioner_ServiceDesc requires for this handler.
+// no-dd-sa:go-best-practices/context-first-argument
 func _Provisioner_Stop_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(Stop_Request)
 	if err := dec(in); err != nil {
