@@ -65,7 +65,7 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	if !strings.Contains(mkerrorsSrc, "for i in \"${error_names[@]}\"\n\tdo\n\t\t"+`printf '\t{%s, "%s" },\n' "$i" "$i"`+"\n") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted error table entry patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
-	if !strings.Contains(mkerrorsSrc, `printf '\t{%s, "%s" },\n' "$i" "$i"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n\tdo\n\t\techo") {
+	if !strings.Contains(mkerrorsSrc, `IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"`) || strings.Contains(mkerrorsSrc, "for i in $signals\n") || !strings.Contains(mkerrorsSrc, "for i in \"${signal_names[@]}\"\n\tdo\n\t\t"+`printf '\t{%s, "%s" },\n' "$i" "$i"`+"\n") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted signal table patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
 	signalLoopPatch := "\t" + `IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"` + "\n" +
