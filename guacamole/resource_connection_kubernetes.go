@@ -404,9 +404,7 @@ func convertGuacConnectionKubernetesToResourceData(d *schema.ResourceData, conne
 		"max_connections":          connection.Attributes.MaxConnections,
 		"max_connections_per_user": connection.Attributes.MaxConnectionsPerUser,
 	}
-	var attributeList []map[string]interface{}
-
-	attributeList = append(attributeList, attributes)
+	attributeList := []map[string]interface{}{attributes}
 
 	d.Set("attributes", attributeList)
 
@@ -437,9 +435,7 @@ func convertGuacConnectionKubernetesToResourceData(d *schema.ResourceData, conne
 		"recording_include_keys":      stringToBool(connection.Parameters.RecordingIncludeKeys),
 		"recording_auto_create_path":  stringToBool(connection.Parameters.CreateRecordingPath),
 	}
-	var parameterList []map[string]interface{}
-
-	parameterList = append(parameterList, parameters)
+	parameterList := []map[string]interface{}{parameters}
 
 	d.Set("parameters", parameterList)
 

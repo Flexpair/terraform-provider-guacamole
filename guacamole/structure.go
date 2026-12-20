@@ -28,7 +28,7 @@ func stringToBool(v string) bool {
 }
 
 func boolToString(b bool) string {
-	if b == true {
+	if b {
 		return "true"
 	}
 	return ""

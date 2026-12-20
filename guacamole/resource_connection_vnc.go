@@ -481,9 +481,7 @@ func convertGuacConnectionVNCToResourceData(d *schema.ResourceData, connection *
 		"max_connections":          connection.Attributes.MaxConnections,
 		"max_connections_per_user": connection.Attributes.MaxConnectionsPerUser,
 	}
-	var attributeList []map[string]interface{}
-
-	attributeList = append(attributeList, attributes)
+	attributeList := []map[string]interface{}{attributes}
 
 	d.Set("attributes", attributeList)
 
@@ -527,9 +525,7 @@ func convertGuacConnectionVNCToResourceData(d *schema.ResourceData, connection *
 		"wol_broadcast_address":      connection.Parameters.WOLBroadcastAddress,
 		"wol_boot_wait_time":         connection.Parameters.WOLBootWaitTime,
 	}
-	var parameterList []map[string]interface{}
-
-	parameterList = append(parameterList, parameters)
+	parameterList := []map[string]interface{}{parameters}
 
 	d.Set("parameters", parameterList)
 
