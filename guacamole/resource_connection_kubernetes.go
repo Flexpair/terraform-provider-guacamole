@@ -389,24 +389,7 @@ func convertGuacConnectionKubernetesToResourceData(d *schema.ResourceData, conne
 	// Warning or errors can be collected in a slice type
 	var diags diag.Diagnostics
 
-	d.Set("name", connection.Name)
-	d.Set("identifier", connection.Identifier)
-	d.Set("parent_identifier", connection.ParentIdentifier)
-	d.Set("protocol", connection.Protocol)
-	d.Set("active_connections", connection.ActiveConnections)
-
-	attributes := map[string]interface{}{
-		"guacd_hostname":           connection.Attributes.GuacdHostname,
-		"guacd_port":               connection.Attributes.GuacdPort,
-		"guacd_encryption":         connection.Attributes.GuacdEncryption,
-		"failover_only":            stringToBool(connection.Attributes.FailoverOnly),
-		"weight":                   connection.Attributes.Weight,
-		"max_connections":          connection.Attributes.MaxConnections,
-		"max_connections_per_user": connection.Attributes.MaxConnectionsPerUser,
-	}
-	attributeList := []map[string]interface{}{attributes}
-
-	d.Set("attributes", attributeList)
+	setConnectionCommonFields(d, connection)
 
 	parameters := map[string]interface{}{
 		"hostname":                    connection.Parameters.Hostname,
