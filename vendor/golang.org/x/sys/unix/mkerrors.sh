@@ -670,7 +670,8 @@ errors=$(
 
 # Pull out the signal names for later.
 signals=$(
-	echo '#include <signal.h>' | $CC -x c - -E -dM $ccflags |
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^SIG[A-Z0-9]+$/ { print $2 }' |
 	grep -E -v '(SIGSTKSIZE|SIGSTKSZ|SIGRT|SIGMAX64)' |
 	sort
@@ -739,7 +740,9 @@ struct tuple errors[] = {
 
 struct tuple signals[] = {
 "
-	for i in $signals
+	# Split the signal names on newlines only, without glob expansion.
+	IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"
+	for i in "${signal_names[@]}"
 	do
 		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
