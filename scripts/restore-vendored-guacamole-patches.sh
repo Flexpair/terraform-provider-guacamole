@@ -77,6 +77,10 @@ perl -pi -e 's/^(\s*)sed 1q \$i \| sed \x27s;\^\/\/ ;;\x27 \| sh > _\$i && gofmt
 grep -qF "sed 1q \"\$i\" | sed 's;^// ;;' | sh > \"_\$i\" && gofmt < \"_\$i\" > \"\$i\"" "$mkall_file"
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
+# Signal-name scan: split CC into words without glob expansion and pass the
+# compiler flags as the original "$@" list. Anchored on the `signals=$(` block
+# so the identical top-level _signal.grep pipeline is left untouched.
+perl -0pi -e 's/^(signals=\$\(\n)([ \t]*)(echo \x27#include <signal\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}${3}"\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # Only the unindented _signal.grep pipeline matches; the identical, indented
 # line in the signals=$( scan is left untouched.
 perl -pi -e 's/^echo \x27#include <signal\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\necho \x27#include <signal.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
@@ -200,6 +204,9 @@ grep -B1 '^func _Provider_GetFunctions_Handler(' "$tfplugin6_grpc_file" | grep -
 grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -qF 'rm "_$i"' "$mkall_file"
 grep -qF '| "$CC" -x c - -E -dM "$@" |' "$mkerrors_file"
+# The indented line is the signals=$( scan, the unindented one _signal.grep.
+grep -B1 -xF $'\techo \'#include <signal.h>\' | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
+  grep -E '^[[:blank:]]+read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -B1 -xF 'echo '\''#include <signal.h>'\'' | "${cc_cmd[@]}" -x c - -E -dM "$@" |' "$mkerrors_file" |
   grep -E '^read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -qF 'gofmt -w zsyscall_${GOOSARCH}_gccgo.go && gofmt -w zsyscall_${GOOSARCH}_gc.go' "$mkall_file"
