@@ -237,9 +237,6 @@ func _Health_Check_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
-// The (srv, ctx, dec, interceptor) parameter order is fixed by
-// grpc.MethodHandler, which Health_ServiceDesc requires for this handler.
-// no-dd-sa:go-best-practices/context-first-argument
 func _Health_List_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(HealthListRequest)
 	if err := dec(in); err != nil {
