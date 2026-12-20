@@ -28,6 +28,7 @@ perl -0pi -e 's/"xterm-25color"/"xterm-256color"/g' "$connections_file"
 perl -0pi -e 's/(for i in \$signals\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)echo "\$\{!indirect\} \$includes" \| \$CC -x c - -E -dM \$ccflags \|$/${1}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${1}echo "\${!indirect} \$includes" | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)for i in \$errors$/${1}# Split the error names on newlines only, without glob expansion.\n${1}IFS=\$\x27\\n\x27 read -r -d \x27\x27 -a error_names <<<"\$errors"\n${1}for i in "\${error_names[\@]}"/' "$mkerrors_file"
+perl -0pi -e 's/(for i in "\$\{error_names\[\@\]\}"\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
 perl -pi -e 's/^cat _error\.out \| grep -vf _error\.grep \| grep -vf _signal\.grep$/grep -vf _error.grep _error.out | grep -vf _signal.grep/' "$mkerrors_file"
 perl -pi -e 's/^(\s*)\$cmd docker build --tag generate:\$GOOS \$GOOS$/$1\${cmd:+"\$cmd"} docker build --tag "generate:\$GOOS" "\$GOOS"/' "$mkall_file"
 perl -pi -e 's/^(\s*)\$cmd docker run --rm --interactive --tty --volume \$\(cd -- "\$\(dirname -- "\$0"\)\/\.\." && pwd\):\/build generate:\$GOOS$/$1\${cmd:+"\$cmd"} docker run --rm --interactive --tty --volume "\$(cd -- "\$(dirname -- "\$0")\/.." && pwd):\/build" "generate:\$GOOS"/' "$mkall_file"
@@ -145,6 +146,8 @@ grep -B1 -F 'echo "${!indirect} $includes" | "${cc_cmd[@]}" -x c - -E -dM "$@" |
   grep -E '^[[:blank:]]*read -r -a cc_cmd <<<"\$CC"([[:blank:]]+#.*)?$' >/dev/null
 grep -qF "IFS=\$'\\n' read -r -d '' -a error_names <<<\"\$errors\"" "$mkerrors_file"
 grep -qF 'for i in "${error_names[@]}"' "$mkerrors_file"
+grep -A2 -F 'for i in "${error_names[@]}"' "$mkerrors_file" |
+  grep -F "printf '\\t{%s, \"%s\" },\\n' \"\$i\" \"\$i\"" >/dev/null
 grep -qxF 'grep -vf _error.grep _error.out | grep -vf _signal.grep' "$mkerrors_file"
 grep -qF '${cmd:+"$cmd"} docker build --tag "generate:$GOOS" "$GOOS"' "$mkall_file"
 grep -qF '${cmd:+"$cmd"} docker run --rm --interactive --tty --volume "$(cd -- "$(dirname -- "$0")/.." && pwd):/build" "generate:$GOOS"' "$mkall_file"
