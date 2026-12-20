@@ -47,9 +47,9 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 
 // TestVendoredUnixMkerrorsPatch guards the local fixes in the vendored
 // golang.org/x/sys/unix mkerrors.sh: the quoted expansions in the error and
-// signal table loops, $CC and compiler flags in the cgo -godefs, errno-name
-// scan and _error.grep preprocessor pipelines, and grep reading _error.out
-// directly instead of through a redundant cat (see
+// signal table loops, $CC and compiler flags in the cgo -godefs and
+// _signal.grep preprocessor pipelines, and grep reading _error.out directly
+// instead of through a redundant cat (see
 // scripts/restore-vendored-guacamole-patches.sh). It fails when a
 // `go mod vendor` refresh silently drops them.
 func TestVendoredUnixMkerrorsPatch(t *testing.T) {
@@ -81,5 +81,12 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 	// subshell, so it needs its own cc_cmd split directly before it.
 	if !strings.Contains(mkerrorsSrc, "\nread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\necho '#include <errno.h>' | \"${cc_cmd[@]}\" -x c - -E -dM \"$@\" |\n") || strings.Contains(mkerrorsSrc, "\necho '#include <errno.h>' | $CC") {
 		t.Error("vendored x/sys mkerrors.sh is missing the quoted _error.grep preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
+	}
+	// cc_cmd from the cgo -godefs pipeline lives in a subshell, so the
+	// top-level _signal.grep pipeline must split $CC itself.
+	signalGrepPatch := "\nread -r -a cc_cmd <<<\"$CC\" # split into words without glob expansion\n" +
+		`echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |` + "\n"
+	if !strings.Contains(mkerrorsSrc, signalGrepPatch) || strings.Contains(mkerrorsSrc, "\necho '#include <signal.h>' | $CC") {
+		t.Error("vendored x/sys mkerrors.sh is missing the quoted _signal.grep preprocessor patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
 }
