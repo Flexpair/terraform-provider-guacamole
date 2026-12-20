@@ -43,9 +43,9 @@ rather than duplicating them elsewhere.
 - **Preserve the 404 + password-preservation patterns** when adding or editing resources —
   `isNotFoundError(err)` matches the 404 substring; Read sets `d.SetId("")`, Delete treats 404 as
   success.
-- **Re-apply vendored patches after any Dependabot vendor bump:** run
-  `./scripts/restore-vendored-guacamole-patches.sh` (fixes `ioutil`→`io`, `LastActive int`→`int64`,
-  `xterm-25color`→`xterm-256color`).
+- **Check vendored patches after any Dependabot vendor bump:** run
+  `bash scripts/check-vendor-patches.sh` and restore missing patches manually as described in
+  `docs/vendor-patches.md`.
 - **Do not patch `vendor/` for Datadog code-quality findings:** `code-security.datadog.yaml` skips
   `vendor/**` for the code-quality rulesets (`go-best-practices`, `bash-code-quality`,
   `ruby-best-practices`); security rulesets and secret scanning still cover it. If another

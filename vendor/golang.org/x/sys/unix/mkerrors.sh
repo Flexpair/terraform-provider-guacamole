@@ -661,22 +661,25 @@ ccflags="$@"
 ) >_const.go
 
 # Pull out the error names for later.
-errors=$(
-	echo '#include <errno.h>' | "$CC" -x c - -E -dM "$@" |
+errors=(
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo '#include <errno.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print $2 }' |
 	sort
 )
 
 # Pull out the signal names for later.
-signals=$(
-	echo '#include <signal.h>' | $CC -x c - -E -dM $ccflags |
+signals=(
+	read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+	echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^SIG[A-Z0-9]+$/ { print $2 }' |
 	grep -E -v '(SIGSTKSIZE|SIGSTKSZ|SIGRT|SIGMAX64)' |
 	sort
 )
 
 # Again, writing regexps to a file.
-echo '#include <errno.h>' | $CC -x c - -E -dM $ccflags |
+read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+echo '#include <errno.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print "^\t" $2 "[ \t]*=" }' |
 	sort >_error.grep
 read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
