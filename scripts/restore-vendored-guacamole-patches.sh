@@ -73,7 +73,7 @@ perl -pi -e 's/^(\s*)sed 1q \$i \| sed \x27s;\^\/\/ ;;\x27 \| sh > _\$i && gofmt
 grep -qF "sed 1q \"\$i\" | sed 's;^// ;;' | sh > \"_\$i\" && gofmt < \"_\$i\" > \"\$i\"" "$mkall_file"
 perl -pi -e 's/^(\s*)rm _\$i$/${1}rm "_\$i"/' "$mkall_file"
 perl -0pi -e 's/^(errors=\$\(\n\s*echo \x27#include <errno\.h>\x27 \| )\$CC -x c - -E -dM \$ccflags \|$/${1}"\$CC" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
-# Only the unindented _signal.grep pipeline matches; the identical, indented
+perl -0pi -e 's/^(errors=\$\(\n)([ \t]*)echo \x27#include <errno\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/${1}${2}read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\n${2}echo \x27#include <errno.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/m' "$mkerrors_file"
 # line in the signals=$( scan is left untouched.
 perl -pi -e 's/^echo \x27#include <signal\.h>\x27 \| \$CC -x c - -E -dM \$ccflags \|$/read -r -a cc_cmd <<<"\$CC" # split into words without glob expansion\necho \x27#include <signal.h>\x27 | "\${cc_cmd[\@]}" -x c - -E -dM "\$\@" |/' "$mkerrors_file"
 # The errno-name scan splits CC into words without glob expansion as well: a
