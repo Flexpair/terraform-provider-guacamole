@@ -58,7 +58,8 @@ VERIFIED_TLS_CLIENT="$verified_tls_client" perl -0pi -e 's/^\tvar client \*http\
 # The upstream README usage example sets the removed DisableTLSVerification
 # field (and misses the log import), so it no longer compiles against the
 # patched client. Swap any Go example that references the field for one that
-# trusts a private CA through RootCAs.
+# trusts a private CA through RootCAs and reads its credentials from the
+# environment instead of hard-coding them.
 client_readme_example="$(cat <<'EOF'
 package main
 
@@ -83,10 +84,12 @@ func main() {
 		log.Fatal("guacamole-ca.pem contains no PEM certificate")
 	}
 
+	// Read the connection settings from the environment (see .env_example)
+	// rather than hard-coding credentials.
 	client := guac.New(guac.Config{
-		URL:      "https://guac.example.com",
-		Username: "guacadmin",
-		Password: "guacadmin",
+		URL:      os.Getenv("GUACAMOLE_URL"),
+		Username: os.Getenv("GUACAMOLE_USERNAME"),
+		Password: os.Getenv("GUACAMOLE_PASSWORD"),
 		RootCAs:  rootCAs,
 	})
 

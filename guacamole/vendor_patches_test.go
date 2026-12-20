@@ -60,38 +60,67 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 // cannot leave a usage example that silently no longer compiles.
 func TestVendoredGuacamoleReadmeExamplesMatchConfig(t *testing.T) {
 	readme := readVendorFile(t, "../vendor/github.com/techBeck03/guacamole-api-client/README.md")
-	configType := reflect.TypeOf(guac.Config{})
 
-	for i, block := range strings.Split(readme, "```go\n")[1:] {
+	for i, example := range goCodeBlocks(t, readme) {
+		file, err := parseGoExample(example)
+		if err != nil {
+			t.Fatalf("Go example %d in the vendored README does not parse: %v", i+1, err)
+		}
+		for _, field := range unknownGuacConfigFields(file) {
+			t.Errorf("Go example %d in the vendored README sets guac.Config.%s, which does not exist (see scripts/restore-vendored-guacamole-patches.sh)", i+1, field)
+		}
+	}
+}
+
+// goCodeBlocks returns the contents of the ```go fenced code blocks in a
+// markdown document.
+func goCodeBlocks(t *testing.T, markdown string) []string {
+	t.Helper()
+	var blocks []string
+	for i, block := range strings.Split(markdown, "```go\n")[1:] {
 		end := strings.Index(block, "```")
 		if end < 0 {
 			t.Fatalf("Go example %d in the vendored README is not closed", i+1)
 		}
-		file, err := parseGoExample(block[:end])
-		if err != nil {
-			t.Fatalf("Go example %d in the vendored README does not parse: %v", i+1, err)
-		}
-		ast.Inspect(file, func(n ast.Node) bool {
-			lit, ok := n.(*ast.CompositeLit)
-			if !ok || !isGuacConfigType(lit.Type) {
-				return true
-			}
-			for _, elt := range lit.Elts {
-				kv, ok := elt.(*ast.KeyValueExpr)
-				if !ok {
-					continue
-				}
-				key, ok := kv.Key.(*ast.Ident)
-				if !ok {
-					continue
-				}
-				if field, found := configType.FieldByName(key.Name); !found || !field.IsExported() {
-					t.Errorf("Go example %d in the vendored README sets guac.Config.%s, which does not exist (see scripts/restore-vendored-guacamole-patches.sh)", i+1, key.Name)
-				}
-			}
-			return true
-		})
+		blocks = append(blocks, block[:end])
 	}
+	return blocks
+}
+
+// unknownGuacConfigFields returns the keys of guac.Config composite literals in
+// file that are not exported fields of guac.Config.
+func unknownGuacConfigFields(file *ast.File) []string {
+	configType := reflect.TypeOf(guac.Config{})
+	var unknown []string
+	ast.Inspect(file, func(n ast.Node) bool {
+		lit, ok := n.(*ast.CompositeLit)
+		if !ok || !isGuacConfigType(lit.Type) {
+			return true
+		}
+		for _, name := range compositeLiteralKeys(lit) {
+			if field, found := configType.FieldByName(name); !found || !field.IsExported() {
+				unknown = append(unknown, name)
+			}
+		}
+		return true
+	})
+	return unknown
+}
+
+// compositeLiteralKeys returns the identifier keys of a keyed composite
+// literal.
+func compositeLiteralKeys(lit *ast.CompositeLit) []string {
+	var keys []string
+	for _, elt := range lit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		if key, ok := kv.Key.(*ast.Ident); ok {
+			keys = append(keys, key.Name)
+		}
+	}
+	return keys
 }
 
 // parseGoExample parses a README code block that is either a complete Go file

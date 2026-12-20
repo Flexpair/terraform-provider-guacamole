@@ -37,10 +37,12 @@ func main() {
 		log.Fatal("guacamole-ca.pem contains no PEM certificate")
 	}
 
+	// Read the connection settings from the environment (see .env_example)
+	// rather than hard-coding credentials.
 	client := guac.New(guac.Config{
-		URL:      "https://guac.example.com",
-		Username: "guacadmin",
-		Password: "guacadmin",
+		URL:      os.Getenv("GUACAMOLE_URL"),
+		Username: os.Getenv("GUACAMOLE_USERNAME"),
+		Password: os.Getenv("GUACAMOLE_PASSWORD"),
 		RootCAs:  rootCAs,
 	})
 

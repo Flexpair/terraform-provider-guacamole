@@ -217,6 +217,22 @@ func TestProviderRejectsDisabledTLSVerification(t *testing.T) {
 	}
 }
 
+// configureTestProvider configures a fresh provider with testProviderConfig and
+// returns the LazyClient it built, or nil when configuration failed.
+func configureTestProvider(t *testing.T, config map[string]interface{}) (*LazyClient, diag.Diagnostics) {
+	t.Helper()
+	provider := Provider()
+	diags := provider.Configure(context.Background(), testProviderConfig(config))
+	if diags.HasError() {
+		return nil, diags
+	}
+	lazyClient, ok := provider.Meta().(*LazyClient)
+	if !ok {
+		t.Fatalf("provider meta = %T, want *LazyClient", provider.Meta())
+	}
+	return lazyClient, diags
+}
+
 func TestProviderConfigureCACertificate(t *testing.T) {
 	clearProviderEnv(t)
 	caPEM := certificatePEM(selfSignedCertificate(t, "guacamole.invalid").Certificate[0])
@@ -226,35 +242,29 @@ func TestProviderConfigureCACertificate(t *testing.T) {
 		config      map[string]interface{}
 		env         string
 		wantRootCAs bool
-		wantErr     bool
 	}{
 		{name: "unset keeps the system roots"},
 		{name: "attribute", config: map[string]interface{}{"ca_certificate": caPEM}, wantRootCAs: true},
 		{name: "environment", env: caPEM, wantRootCAs: true},
-		{name: "not PEM", config: map[string]interface{}{"ca_certificate": "not a certificate"}, wantErr: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("GUACAMOLE_CA_CERTIFICATE", tc.env)
-			provider := Provider()
-
-			diags := provider.Configure(context.Background(), testProviderConfig(tc.config))
-			if tc.wantErr {
-				if !hasDiagnostic(diags, diag.Error, "Invalid ca_certificate") {
-					t.Fatalf("Configure() = %#v, want an invalid ca_certificate error", diags)
-				}
-				return
-			}
+			lazyClient, diags := configureTestProvider(t, tc.config)
 			if diags.HasError() {
 				t.Fatalf("Configure() = %#v, want no errors", diags)
-			}
-			lazyClient, ok := provider.Meta().(*LazyClient)
-			if !ok {
-				t.Fatalf("provider meta = %T, want *LazyClient", provider.Meta())
 			}
 			if got := lazyClient.config.RootCAs != nil; got != tc.wantRootCAs {
 				t.Fatalf("RootCAs configured = %t, want %t", got, tc.wantRootCAs)
 			}
 		})
+	}
+}
+
+func TestProviderConfigureRejectsInvalidCACertificate(t *testing.T) {
+	clearProviderEnv(t)
+	_, diags := configureTestProvider(t, map[string]interface{}{"ca_certificate": "not a certificate"})
+	if !hasDiagnostic(diags, diag.Error, "Invalid ca_certificate") {
+		t.Fatalf("Configure() = %#v, want an invalid ca_certificate error", diags)
 	}
 }
