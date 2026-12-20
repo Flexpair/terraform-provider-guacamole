@@ -1,9 +1,15 @@
 package guacamole
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
+
+	guac "github.com/techBeck03/guacamole-api-client"
 )
 
 // readVendorFile reads a file from the repository's vendor directory. Go
@@ -46,6 +52,67 @@ func TestVendoredGuacamoleClientPatches(t *testing.T) {
 	if !strings.Contains(connectionsSrc, "xterm-256color") || strings.Contains(connectionsSrc, `"xterm-25color"`) {
 		t.Error("vendored connections type is missing the xterm-256color patch (see scripts/restore-vendored-guacamole-patches.sh)")
 	}
+}
+
+// TestVendoredGuacamoleReadmeExamplesMatchConfig keeps the Go examples in the
+// vendored client README in step with the patched guac.Config, so a patch that
+// removes or renames a field (as RootCAs replaced DisableTLSVerification)
+// cannot leave a usage example that silently no longer compiles.
+func TestVendoredGuacamoleReadmeExamplesMatchConfig(t *testing.T) {
+	readme := readVendorFile(t, "../vendor/github.com/techBeck03/guacamole-api-client/README.md")
+	configType := reflect.TypeOf(guac.Config{})
+
+	for i, block := range strings.Split(readme, "```go\n")[1:] {
+		end := strings.Index(block, "```")
+		if end < 0 {
+			t.Fatalf("Go example %d in the vendored README is not closed", i+1)
+		}
+		file, err := parseGoExample(block[:end])
+		if err != nil {
+			t.Fatalf("Go example %d in the vendored README does not parse: %v", i+1, err)
+		}
+		ast.Inspect(file, func(n ast.Node) bool {
+			lit, ok := n.(*ast.CompositeLit)
+			if !ok || !isGuacConfigType(lit.Type) {
+				return true
+			}
+			for _, elt := range lit.Elts {
+				kv, ok := elt.(*ast.KeyValueExpr)
+				if !ok {
+					continue
+				}
+				key, ok := kv.Key.(*ast.Ident)
+				if !ok {
+					continue
+				}
+				if field, found := configType.FieldByName(key.Name); !found || !field.IsExported() {
+					t.Errorf("Go example %d in the vendored README sets guac.Config.%s, which does not exist (see scripts/restore-vendored-guacamole-patches.sh)", i+1, key.Name)
+				}
+			}
+			return true
+		})
+	}
+}
+
+// parseGoExample parses a README code block that is either a complete Go file
+// or a fragment of statements.
+func parseGoExample(src string) (*ast.File, error) {
+	fset := token.NewFileSet()
+	if file, err := parser.ParseFile(fset, "example.go", src, 0); err == nil {
+		return file, nil
+	}
+	return parser.ParseFile(fset, "example.go", "package example\n\nfunc _() {\n"+src+"\n}\n", 0)
+}
+
+// isGuacConfigType reports whether expr is guac.Config, the README's import
+// alias for the vendored client package.
+func isGuacConfigType(expr ast.Expr) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Config" {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && pkg.Name == "guac"
 }
 
 // TestVendoredUnixMkerrorsPatch guards the local fixes in the vendored

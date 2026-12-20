@@ -2,6 +2,7 @@
 set -euo pipefail
 
 client_file="vendor/github.com/techBeck03/guacamole-api-client/client.go"
+client_readme_file="vendor/github.com/techBeck03/guacamole-api-client/README.md"
 users_file="vendor/github.com/techBeck03/guacamole-api-client/types/users.go"
 connections_file="vendor/github.com/techBeck03/guacamole-api-client/types/connections.go"
 mkerrors_file="vendor/golang.org/x/sys/unix/mkerrors.sh"
@@ -54,6 +55,58 @@ EOF
 perl -0pi -e 's/^(\t"crypto\/tls"\n)(?!\t"crypto\/x509"\n)/$1\t"crypto\/x509"\n/m' "$client_file"
 ROOT_CAS_FIELD="$root_cas_field" perl -pi -e 's/^\tDisableTLSVerification\s+bool$/$ENV{ROOT_CAS_FIELD}/' "$client_file"
 VERIFIED_TLS_CLIENT="$verified_tls_client" perl -0pi -e 's/^\tvar client \*http\.Client\n\tif config\.DisableTLSVerification \{\n\t\ttransport := &http\.Transport\{\n\t\t\tTLSClientConfig: &tls\.Config\{InsecureSkipVerify: true\},\n\t\t\}\n\t\tclient = &http\.Client\{Transport: transport\}\n\t\} else \{\n\t\tclient = http\.DefaultClient\n\t\}\n/$ENV{VERIFIED_TLS_CLIENT}\n/m' "$client_file"
+# The upstream README usage example sets the removed DisableTLSVerification
+# field (and misses the log import), so it no longer compiles against the
+# patched client. Swap any Go example that references the field for one that
+# trusts a private CA through RootCAs.
+client_readme_example="$(cat <<'EOF'
+package main
+
+import (
+	"crypto/x509"
+	"fmt"
+	"log"
+	"os"
+
+	guac "github.com/techBeck03/guacamole-api-client"
+)
+
+func main() {
+	// Trust a private CA or self-signed certificate. Without RootCAs the
+	// system roots are used; verification itself cannot be disabled.
+	caPEM, err := os.ReadFile("guacamole-ca.pem")
+	if err != nil {
+		log.Fatal(err)
+	}
+	rootCAs := x509.NewCertPool()
+	if !rootCAs.AppendCertsFromPEM(caPEM) {
+		log.Fatal("guacamole-ca.pem contains no PEM certificate")
+	}
+
+	client := guac.New(guac.Config{
+		URL:      "https://guac.example.com",
+		Username: "guacadmin",
+		Password: "guacadmin",
+		RootCAs:  rootCAs,
+	})
+
+	err = client.Connect()
+	if err != nil {
+		log.Fatal(err)
+	} else {
+		fmt.Println("Connection successful")
+	}
+
+	err = client.Disconnect()
+	if err != nil {
+		log.Fatal(err)
+	} else {
+		fmt.Println("Disconnect successful")
+	}
+}
+EOF
+)"
+README_EXAMPLE="$client_readme_example" perl -0pi -e 's{^(```go\n)(.*?)^(```)$}{index($2, "DisableTLSVerification") >= 0 ? "$1$ENV{README_EXAMPLE}\n$3" : $&}gmse' "$client_readme_file"
 perl -0pi -e 's/LastActive int(\s+`json:"lastActive,omitempty"`)/LastActive int64$1/g' "$users_file"
 perl -0pi -e 's/"xterm-25color"/"xterm-256color"/g' "$connections_file"
 perl -0pi -e 's/(for i in \$signals\n\tdo\n\t\t)echo -E \x27\t\{\x27\$i\x27, "\x27\$i\x27" \},\x27\n/${1}printf \x27\\t{%s, "%s" },\\n\x27 "\$i" "\$i"\n/' "$mkerrors_file"
@@ -178,6 +231,10 @@ if grep -Eq 'InsecureSkipVerify|DisableTLSVerification' "$client_file"; then
   exit 1
 fi
 grep -Eq '^[[:blank:]]+RootCAs:[[:blank:]]+config\.RootCAs,$' "$client_file"
+if grep -q 'DisableTLSVerification' "$client_readme_file"; then
+  echo "error: $client_readme_file still documents the removed DisableTLSVerification field; re-port the README example" >&2
+  exit 1
+fi
 grep -q 'LastActive int64' "$users_file"
 grep -q '"xterm-256color"' "$connections_file"
 ! grep -q '"xterm-25color"' "$connections_file"
