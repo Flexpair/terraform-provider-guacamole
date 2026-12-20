@@ -87,9 +87,12 @@ func TestVendoredUnixMkerrorsPatch(t *testing.T) {
 			want: []string{"for i in \"${error_names[@]}\"\n\tdo\n\t\t" + tableEntry + "\n"},
 		},
 		{
-			name:   "quoted signal table",
-			want:   []string{tableEntry},
-			reject: []string{"for i in $signals\n\tdo\n\t\techo"},
+			name: "quoted signal table",
+			want: []string{
+				`IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"`,
+				"for i in \"${signal_names[@]}\"\n\tdo\n\t\t" + tableEntry + "\n",
+			},
+			reject: []string{"for i in $signals\n"},
 		},
 		{
 			name: "split signal names",
