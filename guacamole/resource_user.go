@@ -384,9 +384,7 @@ func convertGuacUserToResourceData(d *schema.ResourceData, user *types.GuacUser)
 		"valid_until":         user.Attributes.ValidUntil,
 	}
 
-	var attributeList []map[string]interface{}
-
-	attributeList = append(attributeList, attributes)
+	attributeList := []map[string]interface{}{attributes}
 
 	d.Set("attributes", attributeList)
 
