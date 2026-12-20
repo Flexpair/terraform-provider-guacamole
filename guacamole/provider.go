@@ -217,7 +217,7 @@ func validateTLSVerificationNotDisabled(v interface{}, path cty.Path) diag.Diagn
 // verify the Guacamole server certificate in place of the system roots. An
 // empty bundle returns a nil pool, which keeps the system roots.
 func caCertPool(pemCerts string) (*x509.CertPool, error) {
-	if strings.TrimSpace(pemCerts) == "" {
+	if pemCerts == "" {
 		return nil, nil
 	}
 	pool := x509.NewCertPool()
