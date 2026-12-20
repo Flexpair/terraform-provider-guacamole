@@ -71,6 +71,7 @@ perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(fun
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ValidateDataResourceConfig_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_LockState_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ValidateListResourceConfig_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin6_grpc_file"
+perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_ValidateResourceTypeConfig_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -0pi -e 's{(?<!// no-dd-sa:go-best-practices/context-first-argument\n)^(func _Provider_Configure_Handler\()}{// The (srv, ctx, dec, interceptor) parameter order is fixed by\n// grpc.MethodHandler, which Provider_ServiceDesc requires for this handler.\n// no-dd-sa:go-best-practices/context-first-argument\n$1}m' "$tfplugin5_grpc_file"
 perl -pi -e 's/^GUACAMOLE_PASSWORD=.*/GUACAMOLE_PASSWORD=/' "$env_file"
 if [[ $(tail -c 1 "$env_file" | wc -l) -eq 0 ]]; then
@@ -187,6 +188,7 @@ grep -B1 '^func _Provisioner_ValidateProvisionerConfig_Handler(' "$tfplugin5_grp
 grep -B1 '^func _Provider_ValidateListResourceConfig_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_ImportResourceState_Handler(' "$tfplugin6_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_PlanResourceChange_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
+grep -B1 '^func _Provider_ValidateResourceTypeConfig_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 grep -B1 '^func _Provider_Configure_Handler(' "$tfplugin5_grpc_file" | grep -q "$marker"
 for handler in DeleteState StopProvider ConfigureProvider; do
   grep -B1 "^func _Provider_${handler}_Handler(" "$tfplugin6_grpc_file" | grep -q "$marker"
