@@ -417,12 +417,12 @@ func (md *Message) unmarshalSeed(b []byte, sb *strs.Builder, pf *File, pd protor
 		}
 	}
 	if numExtensions > 0 {
-		b := b0[posExtensions:]
+		rawExtensions := b0[posExtensions:]
 		for i := range md.L1.Extensions.List {
-			_, n := protowire.ConsumeVarint(b)
-			v, m := protowire.ConsumeBytes(b[n:])
+			_, n := protowire.ConsumeVarint(rawExtensions)
+			v, m := protowire.ConsumeBytes(rawExtensions[n:])
 			md.L1.Extensions.List[i].unmarshalSeed(v, sb, pf, md, i)
-			b = b[n+m:]
+			rawExtensions = rawExtensions[n+m:]
 		}
 	}
 }
