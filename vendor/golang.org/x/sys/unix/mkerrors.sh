@@ -680,7 +680,8 @@ signals=$(
 echo '#include <errno.h>' | $CC -x c - -E -dM $ccflags |
 	awk '$1=="#define" && $2 ~ /^E[A-Z0-9_]+$/ { print "^\t" $2 "[ \t]*=" }' |
 	sort >_error.grep
-echo '#include <signal.h>' | $CC -x c - -E -dM $ccflags |
+read -r -a cc_cmd <<<"$CC" # split into words without glob expansion
+echo '#include <signal.h>' | "${cc_cmd[@]}" -x c - -E -dM "$@" |
 	awk '$1=="#define" && $2 ~ /^SIG[A-Z0-9]+$/ { print "^\t" $2 "[ \t]*=" }' |
 	grep -E -v '(SIGSTKSIZE|SIGSTKSZ|SIGRT|SIGMAX64)' |
 	sort >_signal.grep
@@ -729,7 +730,7 @@ struct tuple errors[] = {
 	IFS=$'\n' read -r -d '' -a error_names <<<"$errors"
 	for i in "${error_names[@]}"
 	do
-		echo -E '	{'$i', "'$i'" },'
+		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done
 
 	echo -E "
