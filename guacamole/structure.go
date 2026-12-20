@@ -10,7 +10,9 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+	types "github.com/techBeck03/guacamole-api-client/types"
 )
 
 const invalidEntrySummary = "Invalid entry"
@@ -28,10 +30,32 @@ func stringToBool(v string) bool {
 }
 
 func boolToString(b bool) string {
-	if b == true {
+	if b {
 		return "true"
 	}
 	return ""
+}
+
+// setConnectionCommonFields stores the fields that every connection protocol
+// (RDP, SSH, Telnet, VNC, Kubernetes) reads back the same way: identity, parent,
+// protocol, active connections and the single-element attributes block.
+func setConnectionCommonFields(d *schema.ResourceData, connection *types.GuacConnection) {
+	d.Set("name", connection.Name)
+	d.Set("identifier", connection.Identifier)
+	d.Set("parent_identifier", connection.ParentIdentifier)
+	d.Set("protocol", connection.Protocol)
+	d.Set("active_connections", connection.ActiveConnections)
+
+	attributes := map[string]interface{}{
+		"guacd_hostname":           connection.Attributes.GuacdHostname,
+		"guacd_port":               connection.Attributes.GuacdPort,
+		"guacd_encryption":         connection.Attributes.GuacdEncryption,
+		"failover_only":            stringToBool(connection.Attributes.FailoverOnly),
+		"weight":                   connection.Attributes.Weight,
+		"max_connections":          connection.Attributes.MaxConnections,
+		"max_connections_per_user": connection.Attributes.MaxConnectionsPerUser,
+	}
+	d.Set("attributes", []map[string]interface{}{attributes})
 }
 
 func validateStringFields(values []interface{}, integerKeys []string, restrictedFields map[string][]string, fieldKind string) diag.Diagnostics {
