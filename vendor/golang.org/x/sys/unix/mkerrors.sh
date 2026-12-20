@@ -737,7 +737,9 @@ struct tuple errors[] = {
 
 struct tuple signals[] = {
 "
-	for i in $signals
+	# Split the signal names on newlines only, without glob expansion.
+	IFS=$'\n' read -r -d '' -a signal_names <<<"$signals"
+	for i in "${signal_names[@]}"
 	do
 		printf '\t{%s, "%s" },\n' "$i" "$i"
 	done

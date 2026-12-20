@@ -24,9 +24,8 @@ func stringSetValues(value interface{}) []string {
 	}
 	values := make([]string, 0, set.Len())
 	for _, item := range set.List() {
-		value, ok := item.(string)
-		if ok {
-			values = append(values, value)
+		if str, ok := item.(string); ok {
+			values = append(values, str)
 		}
 	}
 	return values

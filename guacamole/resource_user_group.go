@@ -284,9 +284,7 @@ func convertGuacUserGroupToResourceData(d *schema.ResourceData, group *types.Gua
 		"disabled": stringToBool(group.Attributes.Disabled),
 	}
 
-	var attributeList []map[string]interface{}
-
-	attributeList = append(attributeList, attributes)
+	attributeList := []map[string]interface{}{attributes}
 
 	d.Set("attributes", attributeList)
 
